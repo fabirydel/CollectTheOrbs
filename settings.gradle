@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 rootProject.name = 'CollectTheOrbs'
-include 'core', 'desktop', 'android'
+include 'core', 'desktop', 'android', 'ios'

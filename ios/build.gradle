@@ -1,0 +1,50 @@
+// iOS build (RoboVM compiles the Java game to a native app). See ios/README.md.
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.mobidevelop.robovm:robovm-gradle-plugin:3.0.2"
+    }
+}
+
+apply plugin: 'java-library'
+apply plugin: 'robovm'
+
+// Apps built with the iOS 27 SDK must use the UIScene life cycle or they do not launch. libGDX has it from 1.14.3, which is
+// not released yet: a fixed snapshot build is used here, for iOS only. Once 1.14.3 is out, set gdxVersion to it in the root
+// build.gradle and use that here too (snapshots are deleted from the server after a while).
+def robovmVersion = '3.0.2'
+def iosGdx = '1.14.3-20261212.043919-43'
+
+repositories {
+    maven {
+        url = 'https://central.sonatype.com/repository/maven-snapshots/'
+        mavenContent { snapshotsOnly() }
+        content { includeGroup 'com.badlogicgames.gdx' }
+    }
+}
+
+// the game never uses Box2D
+configurations.configureEach {
+    exclude group: 'com.badlogicgames.gdx', module: 'gdx-box2d'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx:$iosGdx"
+    implementation "com.badlogicgames.gdx:gdx-backend-robovm:$iosGdx"
+    implementation "com.badlogicgames.gdx:gdx-platform:$iosGdx:natives-ios"
+    implementation "com.mobidevelop.robovm:robovm-rt:$robovmVersion"
+    implementation "com.mobidevelop.robovm:robovm-objc:$robovmVersion"
+    implementation "com.mobidevelop.robovm:robovm-cocoatouch:$robovmVersion"
+}
+
+robovm {
+    // -PsimApp: robovmInstall packages an unsigned app for the simulator instead of a signed one for iPhones
+    if (project.hasProperty('simApp')) {
+        archs = 'arm64-simulator'
+        iosSkipSigning = true
+        installDir = file('build/simulator/CollectTheOrbs.app').path
+    }
+}

@@ -11,7 +11,6 @@ import aurelienribon.tweenengine.TweenCallback;
 import aurelienribon.tweenengine.TweenEquations;
 import aurelienribon.tweenengine.TweenManager;
 
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
@@ -608,7 +607,7 @@ public class MainMenuScreen implements Screen {
 		firstMMS = true;
 		canSelect = true;
 		
-		if(Gdx.app.getType() == ApplicationType.Android){
+		if(Main.isMobile()){
 			adHeight = game.getActionResolver().getAdHeight();
 		}else
 			adHeight = 0;
@@ -1139,7 +1138,7 @@ public class MainMenuScreen implements Screen {
 			game.setScreen(game.getPS());
 		}
 		
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			g = game.getActionResolver().updateButtonImage();
 
 		loadDataBases();
@@ -1358,7 +1357,7 @@ public class MainMenuScreen implements Screen {
 	/** Sends the best score and unlocks the achievements the saved progress has earned, once the player is signed in to Play Games
 	 *  (at launch if they already were, or later if they sign in from the trophy / ranking icons). */
 	private void syncGames(){
-		if(!Gdx.app.getType().equals(ApplicationType.Android) || !game.getActionResolver().getSignedIn())
+		if(!Main.isMobile() || !game.getActionResolver().getSignedIn())
 			return;
 		gamesSynced = true;
 		game.getActionResolver().submitScore(bestScore);
@@ -1405,7 +1404,7 @@ public class MainMenuScreen implements Screen {
 		}
 
 		if(boughtShip){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (ships >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAA");
 				if (ships >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAQ");
 				if (ships >= 10) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAg");
@@ -1416,7 +1415,7 @@ public class MainMenuScreen implements Screen {
 			boughtShip = false;
 		}
 		if(boughtGalaxy){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (galaxies >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQBg");
 				if (galaxies >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQBw");
 				if (galaxies >= 9) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCA");
@@ -1424,7 +1423,7 @@ public class MainMenuScreen implements Screen {
 			boughtGalaxy = false;
 		}
 		if(boughtUpgrade){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (upgrades >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQFw");
 				if (upgrades >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQGA");
 				if (upgrades >= 10) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQGQ");
@@ -1725,7 +1724,7 @@ public class MainMenuScreen implements Screen {
 				if(state == STANDBY){
 					if(sound == ON)
 						buttonSmall.play();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						if(game.getActionResolver().getSignedIn()){ 
 							Timer.schedule(new Task(){
 								@Override
@@ -1756,7 +1755,7 @@ public class MainMenuScreen implements Screen {
 				if(state == STANDBY){
 					if(sound == ON)
 						buttonSmall.play();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						if (game.getActionResolver().getSignedIn()){ 
 							Timer.schedule(new Task(){
 								@Override
@@ -1846,7 +1845,7 @@ public class MainMenuScreen implements Screen {
 				Timer.schedule(new Task(){
 						@Override
 						public void run() {
-							if(Gdx.app.getType().equals(ApplicationType.Android))
+							if(Main.isMobile())
 								game.getActionResolver().giftizButtonClicked();
 						}
 					}, 0.5f);
@@ -3204,8 +3203,8 @@ public class MainMenuScreen implements Screen {
 		});
 		imgsSttngs.row();
 		imgsSttngs.add(replayLabel).colspan(2).left().padTop(iSoundOn.getHeight()/4);
-		if(game.getActionResolver() != null){
-			// one-time purchase that removes the ads (Android only: the resolver is null on the desktop)
+		if(game.getActionResolver() != null && game.getActionResolver().hasAds()){
+			// one-time purchase that removes the ads (only where the game has ads: the resolver is null on the desktop)
 			imgsSttngs.row();
 			removeAdsLabel = new Label(language == ON ? "Remove ads" : "Quitar anuncios", skin){
 				@Override
@@ -4193,13 +4192,13 @@ public class MainMenuScreen implements Screen {
 
 	@Override
 	public void pause() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnPause();
 	}
 
 	@Override
 	public void resume() {
-		if(Gdx.app.getType().equals(ApplicationType.Android)){
+		if(Main.isMobile()){
 			game.getActionResolver().giftizOnResume();
 			g = game.getActionResolver().updateButtonImage();
 		}	

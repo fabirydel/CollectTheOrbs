@@ -1,5 +1,6 @@
 package com.spaceship.main;
 
+import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.graphics.Texture;
@@ -7,9 +8,9 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.sql.Database;
 import com.badlogic.gdx.sql.DatabaseCursor;
-import com.badlogic.gdx.sql.DatabaseFactory;
 import com.badlogic.gdx.sql.SQLiteGdxException;
 import com.spaceship.handlers.ActionResolver;
+import com.spaceship.handlers.Databases;
 
 public class Main extends Game{
 	
@@ -31,6 +32,12 @@ public class Main extends Game{
     private MainMenuScreen mms;
     private PlayScreen ps;
 		
+    /** Phones (Android and iOS) have the ActionResolver services; the desktop build does not. */
+    public static boolean isMobile(){
+    	ApplicationType type = com.badlogic.gdx.Gdx.app.getType();
+    	return type == ApplicationType.Android || type == ApplicationType.iOS;
+    }
+
     public Main(int sbh, int nbh){
     	statusBarHeight = sbh;
     	navigationBarHeight = nbh;
@@ -79,7 +86,7 @@ public class Main extends Game{
 //			e.printStackTrace();
 //		}
 		
-		numbersDB = DatabaseFactory.getNewDatabase("seleccionsAndNumbers.db", 1, "CREATE TABLE IF NOT EXISTS seleccionsAndNumbers (highScore integer, " +
+		numbersDB = Databases.getNewDatabase("seleccionsAndNumbers.db", 1, "CREATE TABLE IF NOT EXISTS seleccionsAndNumbers (highScore integer, " +
 				"lifeBalls integer, blueBalls integer, redBalls integer, ffSelected integer, shipSelected integer, galaxySelected integer, " +
 				"sound integer, vibration integer, controls integer, language integer, ships integer, galaxies integer, upgrades integer);", null);
 		numbersDB.setupDatabase();
@@ -111,7 +118,7 @@ public class Main extends Game{
 		}
 		
 		//upgrades dataBase
-		upgradesDB = DatabaseFactory.getNewDatabase("upgrades.db", 1, "CREATE TABLE IF NOT EXISTS upgrades (shipSpeed integer, lifesTotal integer, " +
+		upgradesDB = Databases.getNewDatabase("upgrades.db", 1, "CREATE TABLE IF NOT EXISTS upgrades (shipSpeed integer, lifesTotal integer, " +
 	    		"lifesStarts integer, objectsRoom integer, objectsStarts integer, objectsDuration integer);", null);
 		upgradesDB.setupDatabase();
 		try {
@@ -130,7 +137,7 @@ public class Main extends Game{
 		}
 		
 		//upgradesPrice dataBase
-		upgradesPriceDB = DatabaseFactory.getNewDatabase("upgradesPrice.db", 1, "CREATE TABLE IF NOT EXISTS upgradesPrice (id integer, " +
+		upgradesPriceDB = Databases.getNewDatabase("upgradesPrice.db", 1, "CREATE TABLE IF NOT EXISTS upgradesPrice (id integer, " +
 	    		"bought integer, lifeBalls integer);", null);
 		upgradesPriceDB.setupDatabase();
 		try {
@@ -167,7 +174,7 @@ public class Main extends Game{
 		}
 
 		//ships database stuff
-	    shipsDB = DatabaseFactory.getNewDatabase("ships.db", 1, "CREATE TABLE IF NOT EXISTS ships (id integer, bought integer, reds integer, blues integer);", null);
+	    shipsDB = Databases.getNewDatabase("ships.db", 1, "CREATE TABLE IF NOT EXISTS ships (id integer, bought integer, reds integer, blues integer);", null);
 		shipsDB.setupDatabase();
 		try {
 			shipsDB.openOrCreateDatabase();
@@ -257,7 +264,7 @@ public class Main extends Game{
 		}	
 		
 		//ships database stuff
-	    galaxiesDB = DatabaseFactory.getNewDatabase("galaxies.db", 1, "CREATE TABLE IF NOT EXISTS galaxies (id integer, bought integer, reds integer, blues integer);", null);
+	    galaxiesDB = Databases.getNewDatabase("galaxies.db", 1, "CREATE TABLE IF NOT EXISTS galaxies (id integer, bought integer, reds integer, blues integer);", null);
 	    galaxiesDB.setupDatabase();
 		try {
 			galaxiesDB.openOrCreateDatabase();
@@ -280,7 +287,7 @@ public class Main extends Game{
 			e.printStackTrace();
 		}	
 		//stats database stuff
-	    statsDB = DatabaseFactory.getNewDatabase("stats.db", 1, "CREATE TABLE IF NOT EXISTS stats " +
+	    statsDB = Databases.getNewDatabase("stats.db", 1, "CREATE TABLE IF NOT EXISTS stats " +
 	    		"(games integer, totalPoints integer, avgPoints integer, totalOrbs, totalBlues integer, totalReds integer, totalLifes integer, " +
 	    		"totalObjects integer, spentBlues integer, spentReds integer, spentLifes integer, ob0 integer, ob1 integer, ob2 integer, ob3 integer," +
 	    		"ob4 integer, ob5 integer, ob6 integer, ob7 integer, ob8 integer, ob9 integer, timePlaying integer);", null);

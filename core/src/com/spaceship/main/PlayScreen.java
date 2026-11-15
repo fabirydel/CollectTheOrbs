@@ -13,7 +13,6 @@ import aurelienribon.tweenengine.TweenEquations;
 import aurelienribon.tweenengine.TweenManager;
 import aurelienribon.tweenengine.equations.Sine;
 
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Sound;
@@ -519,7 +518,7 @@ public class PlayScreen implements Screen {
 
 		if(!firstMMS){
 
-			if(Gdx.app.getType().equals(ApplicationType.Android))
+			if(Main.isMobile())
 				game.getActionResolver().loadInterstital();
 
 			loadStats();
@@ -845,7 +844,7 @@ public class PlayScreen implements Screen {
 			if(state == DEAD){
 				if(firstDeath){
 					deathFx();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						// an interstitial every few game overs (skipped once the ads are removed): the launcher decides
 						Timer.schedule(new Task(){
 							@Override
@@ -924,10 +923,10 @@ public class PlayScreen implements Screen {
 					totalLifes = totalLifes + lifesCounter;
 					totalObjects = totalObjects + objCounter;
 
-					if(Gdx.app.getType().equals(ApplicationType.Android) && finalScore >= 15)
+					if(Main.isMobile() && finalScore >= 15)
 							game.getActionResolver().giftizMission();
 					
-					if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+					if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 						game.getActionResolver().submitScore(finalScore);
 						if (finalScore >= 25) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCQ");
 						if (finalScore >= 50) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCg");
@@ -1085,9 +1084,9 @@ public class PlayScreen implements Screen {
 							buttonLarge.play(0.75f);
 						String msg;
 						if(game.getMMS().language == game.getMMS().ON)
-							msg = "Check it out! I scored " + finalScore +" points in Collect The Orbs! \n https://play.google.com/store/apps/details?id=com.spaceship.main.android";
+							msg = "Check it out! I scored " + finalScore +" points in Collect The Orbs! \n " + game.getActionResolver().storeUrl();
 						else
-							msg = "Mira! Conseguí " + finalScore +" puntos en Collect The Orbs! \n https://play.google.com/store/apps/details?id=com.spaceship.main.android";
+							msg = "Mira! Conseguí " + finalScore +" puntos en Collect The Orbs! \n " + game.getActionResolver().storeUrl();
 						game.getActionResolver().share(msg);
 					}else if(Gdx.input.getX() > bExit.getX() && Gdx.input.getX() < bExit.getX() + bExit.getWidth() && 
 							Gdx.graphics.getHeight() - Gdx.input.getY() > bExit.getY() && Gdx.graphics.getHeight() - 
@@ -3250,13 +3249,13 @@ public class PlayScreen implements Screen {
 			Tween.set(bSoundOn, SpriteAccessor.POS_XY).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);
 			Tween.set(bSoundOff, SpriteAccessor.POS_XY).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);				
 		}	
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnPause();
 	}
 
 	@Override
 	public void resume() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnResume();
 	}
 
