@@ -78,3 +78,8 @@ android/libs/x86_64/
 *.jks
 .idea/
 *.db
+
+## Splash exploration drafts (regenerate with tools/art/splash_styles, splash_sound_options.py)
+tools/art/splash_options2/
+tools/art/splash_options3/
+tools/art/splash_sound_options/
