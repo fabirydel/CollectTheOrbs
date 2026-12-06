@@ -5,13 +5,29 @@
 #   tools/dev/desktop.sh stop
 # Screenshots are written to $CTO_DEV_DIR (default /tmp/cto_dev) as NAME.png.
 export CTO_DEV_DIR="${CTO_DEV_DIR:-/tmp/cto_dev}"
-export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
-export PATH="$JAVA_HOME/bin:$PATH"
+# Java: an existing JAVA_HOME wins, then a java already on PATH, then the macOS
+# java_home tool, then Homebrew's openjdk@17.
+if [ -z "$JAVA_HOME" ] && ! command -v java >/dev/null 2>&1; then
+  if [ -x /usr/libexec/java_home ] && /usr/libexec/java_home -v 17 >/dev/null 2>&1; then
+    JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+  else
+    for d in /opt/homebrew/opt/openjdk@17 /usr/local/opt/openjdk@17; do
+      [ -x "$d/bin/java" ] && JAVA_HOME="$d" && break
+    done
+  fi
+fi
+if [ -n "$JAVA_HOME" ]; then
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+command -v java >/dev/null 2>&1 || { echo "No Java found: set JAVA_HOME or put java on PATH"; exit 1; }
 cd "$(dirname "$0")/../.."
+# Gradle: use an installed gradle, otherwise the project's wrapper.
+if command -v gradle >/dev/null 2>&1; then GRADLE=gradle; else GRADLE=./gradlew; fi
 case "$1" in
   start)
     rm -rf "$CTO_DEV_DIR"; mkdir -p "$CTO_DEV_DIR"
-    nohup gradle :desktop:run -q > "$CTO_DEV_DIR/run.log" 2>&1 &
+    nohup $GRADLE :desktop:run -q > "$CTO_DEV_DIR/run.log" 2>&1 &
     for i in $(seq 1 90); do [ -f "$CTO_DEV_DIR/idle" ] && exit 0; sleep 1; done
     echo "game did not start"; tail -20 "$CTO_DEV_DIR/run.log"; exit 1 ;;
   send)

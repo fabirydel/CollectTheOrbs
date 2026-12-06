@@ -24,7 +24,7 @@ tools/dev/desktop.sh stop
 ./gradlew :android:assembleShrunk                            # debug + R8 shrinking, to check shrinking breaks nothing
 ./gradlew :android:bundleRelease                             # signed release .aab
 ```
-The script uses JDK 17 from `/opt/homebrew/opt/openjdk@17` and runs `gradle :desktop:run`. Prefer this harness plus screenshots to verify visual or UI changes instead of reasoning from code.
+The script uses `JAVA_HOME` if set, else `java` on PATH, else the macOS `java_home -v 17` or Homebrew `openjdk@17`, and runs `gradle :desktop:run` (or `./gradlew` when gradle is not installed). Prefer this harness plus screenshots to verify visual or UI changes instead of reasoning from code.
 
 ## Gotchas
 - **Java sources are compiled as ISO-8859-1** (`compileJava.options.encoding` in root `build.gradle`). Do not introduce UTF-8 multi-byte characters in `.java` files.
