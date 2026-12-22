@@ -1,11 +1,15 @@
 """Images for the web page in docs/ (served at fabirydel.com/CollectTheOrbs).
 
-Run from anywhere:  python3 tools/art/web.py
+Run from anywhere:  python3 tools/art/web.py   (needs numpy, scipy and Pillow)
 Reads the game's own sprites and the store art, writes compressed copies to docs/img/.
-docs/img/trailer.webp is a frame of the trailer video, which is not in the repo, so it is not made here.
+trailer.webp (a frame of the trailer), short.webp, shot-*.webp and upgrades.webp come from files that are not in the repo, so they are not made here.
 """
-import csv, os, re
-from PIL import Image
+import csv, json, os, re, sys
+from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import neon as N
+import orb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'android', 'assets')
@@ -75,8 +79,12 @@ wordmark(['Collect', 'The Orbs'], 'wordmark.webp', 900)
 ships = [frame(load(RES, 'ships', 'ships%d.png' % n), i) for n in range(1, 6) for i in range(15)]
 strip(ships, 'ships.webp', 15, 78)
 
-orbs = [frame(load(RES, 'fx', 'orb_%s.png' % c), 0) for c in ('blue', 'red', 'gold', 'purple')]
-strip(orbs, 'orbs.webp', q=85)
+# The orbs' 16-frame energy loop, drawn larger than in the game: one row per color (blue, red, gold, purple).
+strip([orb.render(160, c, f / orb.FRAMES, ss=2) for c in (N.CYAN, N.RED, N.GOLD, N.PURPLE) for f in range(orb.FRAMES)], 'orbs.webp', orb.FRAMES, 76)
+
+# Shield highlight and shock ring.
+strip([fit(load(RES, 'fx', n + '.png'), 256) for n in ('shield_glint', 'ring_wave')], 'fx.webp', q=85)
+
 for n in ('forceFields', 'glows'):
     s = load(RES, 'shapes', n + '.png')
     strip([fit(frame(s, i), 320) for i in (0, 1)], 'shield.webp' if n == 'forceFields' else 'glow.webp', q=80)
@@ -89,14 +97,45 @@ gal = [load(RES, 'bgs', 'bgsBought%d.png' % n).crop((i * 440 + 40, 54, i * 440 +
 for i, g in enumerate(gal):
     save(fit(g, 300), 'galaxy-%d.webp' % (i + 1), 72)
 
-for f in sorted(os.listdir(os.path.join(STORE, 'screenshots'))):
-    if f.endswith('.png'):
-        save(fit(load(STORE, 'screenshots', f), 600), 'shot-%s.webp' % f[:-4], 80, False)
-
 rows = list(csv.DictReader(open(os.path.join(STORE, 'achievements', 'achievements.csv'))))
 strip([fit(load(STORE, 'achievements', r['icon']), 200) for r in rows], 'badges.webp', 7, 80)
 
-save(load(STORE, 'feature-1024x500.png'), 'banner.webp', 84, False)
+# The blue fighter from the store banner on its own, with the glow that hugs its outline.
+src = Image.open(os.path.join(ROOT, 'tools', 'art', 'src', 'original_ship.png')).convert('RGBA')
+m = 90
+ship = Image.new('RGBA', (src.width + 2 * m, src.height + 2 * m))
+ship.paste(src, (m, m))
+out = Image.new('RGBA', ship.size, (70, 185, 255, 0))
+for radius, strength in ((34, 0.4), (16, 0.6), (7, 0.8), (3, 1.0)):
+    a = ship.split()[3].filter(ImageFilter.GaussianBlur(radius)).point(lambda v: min(255, int(v * 1.6 * strength)))
+    glow = Image.new('RGBA', ship.size, (70, 185, 255, 0))
+    glow.putalpha(a)
+    out = Image.alpha_composite(out, glow)
+save(Image.alpha_composite(out, ship), 'ship.webp', 80)
+print('ship.webp', ship.size, 'margin', m)
+
+# Score digits in the game's neon font, blue on the first row and red on the second, each centred in a 130 x 180 cell.
+digits = Image.new('RGBA', (1300, 360))
+adv = []
+for row, name in enumerate(('blueWhite', 'redBlack')):
+    sheet = load(ASSETS, 'fonts', 'neon_prototype128%s.png' % name)
+    adv.append([0] * 10)
+    for ln in open(os.path.join(ASSETS, 'fonts', 'prototype128%s.fnt' % name), encoding='latin-1'):
+        if ln.startswith('char '):
+            c = {k: int(v) for k, v in re.findall(r'(\w+)=(-?\d+)', ln)}
+            d = c['id'] - 48
+            if 0 <= d <= 9:
+                g = sheet.crop((c['x'], c['y'], c['x'] + c['width'], c['y'] + c['height']))
+                adv[row][d] = c['xadvance']
+                g = g.crop((max(0, (g.width - 130) // 2), 0, min(g.width, (g.width + 130) // 2), g.height))
+                digits.paste(g, (d * 130 + (130 - g.width) // 2, row * 180 + (180 - g.height) // 2))
+save(digits, 'digits.webp', 85)
+
+# Engine positions of the 75 ships (x, y, width in a 128 px frame) and the digit widths.
+nozzles = [[float(v) for v in ln.split()[1:]] for ln in open(os.path.join(RES, 'ships', 'nozzles.txt')) if ln.strip()]
+with open(os.path.join(OUT, 'meta.json'), 'w') as f:
+    json.dump({'nozzles': nozzles, 'digits': adv[0]}, f, separators=(',', ':'))
+
 load(STORE, 'feature-1024x500.png').convert('RGB').save(os.path.join(OUT, 'share.jpg'), quality=86, optimize=True)
 icon = load(STORE, 'icon-512.png').convert('RGB')
 fit(icon, 180).save(os.path.join(OUT, 'icon-180.png'), optimize=True)
