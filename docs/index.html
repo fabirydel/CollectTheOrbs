@@ -15,9 +15,10 @@
 <meta name="theme-color" content="#030305">
 <link rel="icon" href="img/icon-48.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="fonts/oxanium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oxanium-centered.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: Oxanium; src: url(fonts/oxanium.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+/* Oxanium with its line metrics shifted (ascent 845, descent 155) so capitals sit in the middle of buttons. */
+@font-face { font-family: Oxanium; src: url(fonts/oxanium-centered.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 :root { color-scheme: dark; --bg: #030305; --ink: #f1f3f8; --soft: #a9afbf; --line: #2a2d38; --blue: #2fdcf3; --red: #ff4766; --gold: #ffc63d; --purple: #b678ff; }
 * { box-sizing: border-box; min-width: 0; }
 html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 24px; }
@@ -35,7 +36,7 @@ section, footer { padding: clamp(40px, 6vw, 76px) max(5vw, 20px); }
 section > *, footer > * { max-width: 1180px; margin-inline: auto; }
 section > p:not(.picked) { max-width: 1180px; padding-right: max(0px, calc(100% - 60ch)); }
 .soft { color: var(--soft); }
-.get { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 26px 0 20px; border-radius: 14px; background: var(--ink); color: #08090d; font-weight: 700; font-size: 1.12rem; text-decoration: none; box-shadow: 0 0 28px #dfe8ff55; }
+.get { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 26px 0 20px; border-radius: 14px; background: var(--ink); color: #08090d; font-weight: 700; font-size: 19px; line-height: 20px; text-decoration: none; box-shadow: 0 0 28px #dfe8ff55; }
 .get { position: relative; }
 .get::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: -14px 0 44px #21d4edcc, 14px 0 44px #ff3b5ccc; animation: breathe 3.2s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .35; } }
