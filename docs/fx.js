@@ -129,11 +129,12 @@ export class Shield {
     g.save(); g.translate(x, y); g.rotate(angle); g.globalAlpha = clamp(a);
     g.drawImage(this.art.fx, 0, 0, 256, 256, -r, -r, r * 2, r * 2); g.restore();
   }
+  // The light around the shield. Drawn before the ship, so the ship keeps its own colors.
+  aura(g, x, y, r, t, a = 1) { dot(g, this.kind, x, y, r * 4.6, (.3 + .05 * Math.sin(t * 3)) * a); }
   draw(g, x, y, r, t, dt, a = 1) {
     const k = this.kind, pop = Math.max(0, 1 - this.sweep * 1.6), b = 1 + .015 * Math.sin(t * 3) + .1 * pop, q = r * b;
-    dot(g, k, x, y, r * 4.6, (.26 + .05 * Math.sin(t * 3)) * a);
     if (k < 2) {
-      g.globalAlpha = a;
+      g.globalAlpha = a * .6;
       g.drawImage(this.art.field, k * 320, 0, 320, 320, x - q, y - q, q * 2, q * 2);
       g.globalAlpha = a * (.88 + .12 * Math.sin(t * 3));
       g.drawImage(this.art.rim, k * 320, 0, 320, 320, x - q * 1.2, y - q * 1.2, q * 2.4, q * 2.4);

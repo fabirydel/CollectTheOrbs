@@ -1,6 +1,6 @@
-import { load, comets } from './fx.js';
-import { demo } from './demo.js';
-import * as scenes from './scenes.js';
+import { load, comets } from './fx.js?v=3';
+import { demo } from './demo.js?v=3';
+import * as scenes from './scenes.js?v=3';
 
 // Trailers load from YouTube only when someone presses play. Without JavaScript the links open YouTube.
 for (const a of document.querySelectorAll('.vid')) {
@@ -30,5 +30,5 @@ const [orbs, field, rim, fx, ships, digits, powers, ship] = img;
 const art = { meta, orbs, field, rim, fx, ships, digits, powers, ship, comets: comets(orbs) };
 document.documentElement.classList.add('lit');
 scenes.sky();
-demo(art);
-for (const part of ['orbs', 'score', 'powers', 'ships', 'galaxies', 'finale']) scenes[part](art);
+const game = demo(art);
+for (const part of ['orbs', 'score', 'powers', 'ships', 'galaxies', 'finale']) scenes[part](art, game);

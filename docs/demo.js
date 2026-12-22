@@ -1,9 +1,8 @@
 // The playable demo at the top. The ship flies itself until the visitor takes over with the arrow keys, the on-screen
 // arrows or a tap, and goes back to flying itself after a while without input.
-import { BLUE, RED, rnd, clamp, stage, dot, orb, tail, plume, flicker, bloom, Embers, Bolts, Shield } from './fx.js';
+import { BLUE, RED, rnd, clamp, stage, dot, orb, tail, plume, flicker, bloom, Embers, Bolts, Shield } from './fx.js?v=3';
 
 const IDLE = 9;         // seconds without input before the ship flies itself again
-const SHIP = 3;
 
 export function demo(art) {
   const hero = document.querySelector('.hero'), cv = hero.querySelector('canvas'), lane = hero.querySelector('.lane');
@@ -12,6 +11,7 @@ export function demo(art) {
   let L = { x: 0, y: 0, w: 1, h: 1 }, R = 50, top = -60, shipY = 0, W = 0, H = 0;
   let x = 0, vx = 0, orbs = [], far = [], count = [0, 0], bump = [0, 0], wait = 0, hurt = 0, surge = 0, t = 0;
   let steered = -99, flipped = -99, slow = 0, useBloom = true, laid = false;
+  let ship = 0, same = 0;           // ship number; how many more orbs match a freshly picked ship's shield
   const keys = [false, false];      // left, right
   const manual = () => t - steered < IDLE, handFlip = () => t - Math.max(steered, flipped) < IDLE;
 
@@ -35,7 +35,7 @@ export function demo(art) {
   }
   function spawn() {
     const v = (shipY - top) / (top < 0 ? 2.6 : 2) * (1 + Math.min(.6, (count[0] + count[1]) / 110));
-    orbs.push({ x: L.x + rnd(20, L.w - 20), y: top, vx: rnd(-.45, .45) * v, v, k: rnd() < .5 ? BLUE : RED, ph: rnd(), path: [], a: 0 });
+    orbs.push({ x: L.x + rnd(20, L.w - 20), y: top, vx: rnd(-.45, .45) * v, v, k: same-- > 0 ? shield.kind : rnd() < .5 ? BLUE : RED, ph: rnd(), path: [], a: 0 });
   }
   function flip(k) {
     shield.flip(k);
@@ -123,12 +123,13 @@ export function demo(art) {
     const r = R * .2;
     for (const o of orbs) if (o.path.length) tail(g, o.k, [[o.x, o.y], ...o.path], r, t, o.a);
     for (const o of orbs) orb(g, art.orbs, o.k, o.x, o.y, r * 1.15, t + o.ph, o.a);
-    const sx = x + Math.sin(t * 75) * hurt * 7, k = shield.kind, lat = clamp(vx / (L.w || 1), -1, 1), u = R * 1.3 / 128, n = art.meta.nozzles[SHIP];
+    const sx = x + Math.sin(t * 75) * hurt * 7, k = shield.kind, lat = clamp(vx / (L.w || 1), -1, 1), u = R * 1.3 / 128, n = art.meta.nozzles[ship];
+    shield.aura(g, sx, shipY, R, t);
     for (let i = 0; i < n.length; i += 3)
       plume(g, k, sx + (n[i] - 64) * u, shipY + (n[i + 1] - 64) * u, R * 1.75 * flicker(t, i) * (1 + .35 * Math.abs(lat) + .3 * surge), (9 + n[i + 2] * 1.4) * u * 1.5, lat * .3);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     g.save(); g.translate(sx, shipY); g.rotate(lat * .12);
-    g.drawImage(art.ships, SHIP * 128, 0, 128, 128, -64 * u, -64 * u, 128 * u, 128 * u); g.restore();
+    g.drawImage(art.ships, ship % 15 * 128, Math.floor(ship / 15) * 128, 128, 128, -64 * u, -64 * u, 128 * u, 128 * u); g.restore();
     g.globalCompositeOperation = 'lighter';
     shield.draw(g, sx, shipY, R, t, dt);
     bolts.draw(g, k, sx, shipY, R, dt);
@@ -160,4 +161,11 @@ export function demo(art) {
   });
   addEventListener('keyup', e => { const i = ['ArrowLeft', 'ArrowRight'].indexOf(e.key); if (i >= 0 && keys[i]) steer(i, false); });
   addEventListener('blur', () => { for (const i of [0, 1]) if (keys[i]) steer(i, false); });
+
+  // The hangar further down the page picks the ship, and shows the same shield on it.
+  return {
+    get ship() { return ship; },
+    get color() { return shield.kind; },
+    pick(i, k) { ship = i; orbs = []; wait = 0; same = 3; flip(k); s.repaint(); },
+  };
 }

@@ -1,5 +1,5 @@
 // Everything that moves below the demo: sky, orbs, score, power-ups, ships, galaxies and the closing banner.
-import { BLUE, RED, GOLD, PURPLE, TAU, rnd, clamp, stage, dot, orb, tail, plume, flicker, Embers, Bolts, Shield } from './fx.js';
+import { BLUE, RED, GOLD, PURPLE, TAU, rnd, clamp, stage, dot, orb, tail, plume, flicker, Embers, Bolts, Shield } from './fx.js?v=3';
 
 const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 // Puts a canvas in an element in place of its still picture.
@@ -131,48 +131,77 @@ export function powers(art) {
   $$('.powers i').forEach((el, i) => stage(canvasIn(el), list[i]));
 }
 
-// The hangar: every ship idles on its engines, a wave of blue and red sweeps through, and the ship under the pointer raises its shield.
-export function ships(art) {
-  const el = $('.ships'), cv = canvasIn(el), shield = new Shield(art), bolts = new Bolts();
-  let cols = 15, cell = 70, over = -1, up = 0;
-  const lay = w => { cols = w > 700 ? 15 : w > 480 ? 10 : 6; cell = w / cols; el.style.height = Math.ceil(75 / cols) * cell * 1.14 + 'px'; };
-  lay(el.clientWidth);
-  addEventListener('resize', () => lay(el.clientWidth));
+// The hangar: every ship idles on its engines and changes color in its own time. The ship flying in the demo wears its shield here
+// too; clicking another one sends that ship, with the shield it has, up to the demo.
+export function ships(art, game) {
+  const el = $('.ships'), cv = canvasIn(el), note = $('.picked');
+  const mine = new Shield(art, game.color), peek = new Shield(art), bolts = new Bolts();
+  const fleet = Array.from({ length: 75 }, () => ({ k: rnd() < .5 ? BLUE : RED, wait: rnd(6), glow: 0 }));
+  let cols = 15, cell = 70, pad = 60, over = -1, up = 0;
+  // The canvas reaches past the grid on every side, so shields on the outer ships are drawn whole.
+  const lay = () => {
+    const w = el.clientWidth;
+    cols = w > 700 ? 15 : w > 480 ? 10 : 6; cell = w / cols; pad = Math.ceil(cell * .9);
+    el.style.height = Math.ceil(75 / cols) * cell * 1.14 + 'px';
+    cv.style.cssText = `left:${-pad}px;top:${-pad}px;width:calc(100% + ${2 * pad}px);height:calc(100% + ${2 * pad}px)`;
+  };
+  lay();
+  addEventListener('resize', lay);
   const place = i => {
     const row = Math.floor(i / cols), rows = Math.ceil(75 / cols), n = row === rows - 1 ? 75 - row * cols : cols;
     return [((i % cols) + .5 + (cols - n) / 2) * cell, (row + .5) * cell * 1.14];
   };
-  stage(cv, (g, t, dt) => {
-    const s = cell * .84, u = s / 128, front = t * 3.2 % 48;
+  const s = stage(cv, (g, t, dt) => {
+    const z = cell * .84, u = z / 128, at = i => { const [x, y] = place(i); return [x, y + Math.sin(t * 1.6 + i * 1.7) * cell * .025]; };
+    g.save(); g.translate(pad, pad);
     up = clamp(up + (over >= 0 ? dt * 7 : -dt * 7));
-    const kinds = [];
-    for (let i = 0; i < 75; i++) {
-      const [x, y0] = place(i), y = y0 + Math.sin(t * 1.6 + i * 1.7) * cell * .025, d = (i % cols) + Math.floor(i / cols);
-      const k = kinds[i] = (front > d ? 1 : 0) ^ (front - 24 > d ? 1 : 0) ? RED : BLUE, w = Math.max(0, 1 - Math.min(Math.abs(front - d), Math.abs(front - 24 - d)) / 1.6), big = i === over ? 1 + .5 * up : 1;
-      dot(g, k, x, y, cell * 1.35, .1 + .5 * w);
-      const n = art.meta.nozzles[i];
-      for (let j = 0; j + 2 < n.length; j += 3) plume(g, k, x + (n[j] - 64) * u, y + (n[j + 1] - 64) * u, s * .42 * flicker(t, i + j) * (1 + w * .8) * big, (8 + n[j + 2] * 1.3) * u * 1.5, 0, .8);
-    }
+    fleet.forEach((f, i) => {
+      if (i === game.ship) f.k = game.color;
+      else if ((f.wait -= dt) < 0) { f.wait = rnd(1.5, 8); f.k = 1 - f.k; f.glow = 1; }
+      f.glow = Math.max(0, f.glow - dt * 1.6);
+      const [x, y] = at(i), n = art.meta.nozzles[i], big = i === over || i === game.ship ? 1.4 : 1;
+      dot(g, f.k, x, y, cell * 1.35, .12 + .45 * f.glow);
+      for (let j = 0; j + 2 < n.length; j += 3) plume(g, f.k, x + (n[j] - 64) * u, y + (n[j + 1] - 64) * u, z * .42 * flicker(t, i + j) * (1 + f.glow * .8) * big, (8 + n[j + 2] * 1.3) * u * 1.5, 0, .8);
+    });
+    mine.aura(g, ...at(game.ship), cell * .56, t);
+    if (over >= 0 && over !== game.ship) peek.aura(g, ...at(over), cell * .56, t, up * .75);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    for (let i = 0; i < 75; i++) {
-      const [x, y0] = place(i), y = y0 + Math.sin(t * 1.6 + i * 1.7) * cell * .025;
-      g.drawImage(art.ships, i % 15 * 128, Math.floor(i / 15) * 128, 128, 128, x - s / 2, y - s / 2, s, s);
-    }
+    for (let i = 0; i < 75; i++) { const [x, y] = at(i); g.drawImage(art.ships, i % 15 * 128, Math.floor(i / 15) * 128, 128, 128, x - z / 2, y - z / 2, z, z); }
     g.globalCompositeOperation = 'lighter';
-    if (over >= 0) {
-      const [x, y0] = place(over), y = y0 + Math.sin(t * 1.6 + over * 1.7) * cell * .025, r = cell * .56 * (.7 + .3 * up);
-      if (shield.kind !== kinds[over]) shield.flip(kinds[over]);
-      if (rnd() < dt * 5) bolts.add();
-      shield.draw(g, x, y, r, t, dt, up); bolts.draw(g, shield.kind, x, y, r, dt);
-    }
+    const wear = (sh, i, a) => { const [x, y] = at(i); if (sh.kind !== fleet[i].k) sh.flip(fleet[i].k); sh.draw(g, x, y, cell * .56 * (.7 + .3 * a), t, dt, a); return [x, y]; };
+    const [x, y] = wear(mine, game.ship, 1);
+    if (rnd() < dt * 3) bolts.add();
+    bolts.draw(g, mine.kind, x, y, cell * .56, dt);
+    if (over >= 0 && over !== game.ship) wear(peek, over, up * .75);
+    g.restore();
   }, { fps: 40 });
-  el.addEventListener('pointermove', e => {
+  function find(e) {
     const b = el.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
     let best = -1, dist = cell * .7;
     for (let i = 0; i < 75; i++) { const [x, y] = place(i), d = Math.hypot(px - x, py - y); if (d < dist) { dist = d; best = i; } }
-    if (best !== over) { over = best; up = 0; shield.sweep = 0; }
+    return best;
+  }
+  function look(i) { if (i !== over) { over = i; up = 0; peek.sweep = 1; } }
+  function pick(i) {
+    if (i < 0) return;
+    game.pick(i, fleet[i].k);
+    mine.kind = fleet[i].k; mine.sweep = 0; mine.hit(-Math.PI / 2, mine.kind);
+    note.hidden = false;
+    $('span', note).textContent = `Ship ${i + 1} is in the demo.`;
+    s.repaint();
+  }
+  el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') look(find(e)); });
+  el.addEventListener('pointerleave', () => look(-1));
+  el.addEventListener('click', e => pick(find(e)));
+  // Keyboard: arrows move along the grid, Enter picks.
+  el.tabIndex = 0; el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', 'All 75 ships. Use the arrow keys to move and Enter to fly one in the demo.');
+  el.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); look(clamp((over < 0 ? game.ship : over) + d, 0, 74)); s.repaint(); }
+    else if (e.key === 'Enter') pick(over);
   });
-  el.addEventListener('pointerleave', () => over = -1);
+  el.addEventListener('blur', () => look(-1));
 }
 
 // Galaxies: the picture drifts, stars twinkle, and shooting stars cross in the color the game gives each one.
