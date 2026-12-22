@@ -15,7 +15,7 @@ public class DevMain extends Main {
 		Main.setActionResolver((com.spaceship.handlers.ActionResolver) java.lang.reflect.Proxy.newProxyInstance(
 				getClass().getClassLoader(), new Class<?>[] { com.spaceship.handlers.ActionResolver.class },
 				(proxy, method, args) -> method.getName().equals("hasAds") || method.getName().equals("canExit") ? (Object) !IOS
-						: method.getName().equals("getTopInset") ? (Object) (IOS ? 68 : 0) : method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? Integer.valueOf(0) : null));
+						: method.getName().equals("getTopInset") ? (Object) (IOS ? Math.round(0.068f*com.badlogic.gdx.Gdx.graphics.getHeight()) : 0) : method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? Integer.valueOf(0) : null));
 	}
 
 	@Override
@@ -32,6 +32,8 @@ public class DevMain extends Main {
 		}
 		if (System.getenv("CTO_SHOTS") != null)
 			com.spaceship.handlers.Starfield.DEV_OFTEN = true;		// dev driver: constant shooting stars
+		if (System.getenv("CTO_SIZE") != null)
+			com.spaceship.handlers.Bloom.DEV_KEEP = true;
 		if (System.getenv("CTO_NO_BLOOM") != null)
 			com.spaceship.handlers.Bloom.ENABLED = false;		// dev driver: compare with and without the glow pass
 		harness.speedHook = v -> { if (getPS() == null) return; if (v == -1) getPS().debugCharge(); else if (v == -2) getPS().debugKeepAlive(true); else if (v == -3) getPS().debugItem(); else getPS().debugSetTier(v); };
@@ -39,6 +41,7 @@ public class DevMain extends Main {
 
 	@Override
 	public void render() {
+		harness.beforeRender();
 		super.render();
 		harness.afterRender();
 	}
