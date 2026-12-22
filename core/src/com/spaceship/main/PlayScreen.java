@@ -1314,8 +1314,9 @@ public class PlayScreen implements Screen {
 				}
 			}	
 
-			if(Gdx.input.justTouched() && !objectClockEnable){
-				if(Gdx.input.getX() > bPause.getX() && Gdx.graphics.getHeight() - Gdx.input.getY() > bPause.getY() && !clicked && ship.canPlay && tutorial == null){
+			if(Gdx.input.justTouched() && (!objectClockEnable || state == PAUSE)){
+				// the tutorial and an active power-up cannot be paused by hand, but a call or switching apps pauses them: it must be possible to go on
+				if(Gdx.input.getX() > bPause.getX() && Gdx.graphics.getHeight() - Gdx.input.getY() > bPause.getY() && !clicked && ship.canPlay && (tutorial == null || state == PAUSE)){
 					clicked = true;
 					if(game.getMMS().sound == game.getMMS().ON)
 						game.getMMS().buttonSmall.play();

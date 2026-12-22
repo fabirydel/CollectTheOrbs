@@ -45,6 +45,7 @@ class GameCenter {
 	/** Unlocked achievements (null until Game Center has sent them), so each one is reported and announced only once. */
 	private Set<String> unlocked;
 	private final Set<String> pending = new HashSet<>();
+	private boolean loading;
 	private UIViewController signInScreen;
 	/** Game Center can say the player is authenticated and still report an error: its screen then opens invisible and blocks all touches. */
 	private boolean signInOk;
@@ -77,7 +78,11 @@ class GameCenter {
 	}
 
 	private void loadUnlocked() {
+		if (loading)
+			return;
+		loading = true;
 		GKAchievement.loadAchievements((list, error) -> Gdx.app.postRunnable(() -> {
+			loading = false;
 			if (error != null) {
 				logError("load achievements", error);
 				return;
@@ -103,9 +108,10 @@ class GameCenter {
 		String id = ids.get(oldId);
 		if (id == null || !isSignedIn())
 			return;
-		if (unlocked == null)
+		if (unlocked == null) {
 			pending.add(id);
-		else
+			loadUnlocked();	// tries again if it failed before (no connection)
+		} else
 			report(id);
 	}
 

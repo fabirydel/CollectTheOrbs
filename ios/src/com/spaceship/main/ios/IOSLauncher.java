@@ -38,6 +38,8 @@ public class IOSLauncher extends IOSApplication.Delegate implements ActionResolv
 		config.orientationLandscape = false;
 		config.useAccelerometer = false;
 		config.useCompass = false;
+		// without it every vibration is the same long buzz, whatever its length
+		config.useHaptics = true;
 		// OpenGL ES 2 on iOS draws mipmapped textures black unless their sides are powers of two (most of the art is not)
 		config.useGL30 = true;
 		Main game = new Main(this) {

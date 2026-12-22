@@ -44,4 +44,5 @@ In the project:
 - [ ] Licence check of the galaxy and background art
 - [ ] Ads and the "Remove ads" purchase (left out for now, see `hasAds`): there are no current RoboVM bindings for AdMob
 - [ ] In the simulator: finish a run, tap the trophy (Game Center must open, or a message explain why not), turn the music on
+- [ ] On a real iPhone: vibration (short pulses, and the rumble that builds before each speed-up)
 - [ ] Test on a real iPhone, then TestFlight, then App Review

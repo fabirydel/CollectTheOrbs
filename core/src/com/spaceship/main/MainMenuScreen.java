@@ -3689,27 +3689,7 @@ public class MainMenuScreen implements Screen {
 
 	public void updateDataBases(){
 		try {
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET ffSelected=" + forceFieldSelected + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET shipSelected=" + shipSelected + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET galaxySelected=" + galaxySelected + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET sound=" + sound + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET music=" + music_on + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET vibration=" + vibration + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET controls=" + controls + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET language=" + language + ";");
-
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET redBalls=" + redBalls + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET blueBalls=" + blueBalls + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET lifeBalls=" + lifeBalls + ";");
-
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET ships=" + ships + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET galaxies=" + galaxies + ";");
-			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET upgrades=" + upgrades + ";");
-
-			game.getStatsDataBase().execSQL("UPDATE stats SET spentBlues=" + spentBlues + ";");
-			game.getStatsDataBase().execSQL("UPDATE stats SET spentReds=" + spentReds + ";");
-			game.getStatsDataBase().execSQL("UPDATE stats SET spentLifes=" + spentLifes + ";");
-
+			// what was bought is saved before the orbs that paid for it: if the app is killed half way, nothing paid for is lost
 			for(int i = 0; i < 75; i++){
 				if(shipsNew[i] == true)
 					game.getShipsDataBase().execSQL("UPDATE ships SET bought=" + 1 + " WHERE id =" + i + ";");
@@ -3741,7 +3721,26 @@ public class MainMenuScreen implements Screen {
 			if(up6){
 				game.getUpgradesDataBase().execSQL("UPDATE upgrades SET objectsDuration=" + objectsDuration + ";");
 				up6 = false;
-			}	
+			}
+
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET ffSelected=" + forceFieldSelected + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET shipSelected=" + shipSelected + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET galaxySelected=" + galaxySelected + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET sound=" + sound + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET music=" + music_on + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET vibration=" + vibration + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET controls=" + controls + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET language=" + language + ";");
+
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET redBalls=" + redBalls + ", blueBalls=" + blueBalls + ", lifeBalls=" + lifeBalls + ";");
+
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET ships=" + ships + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET galaxies=" + galaxies + ";");
+			game.getDataBase().execSQL("UPDATE seleccionsAndNumbers SET upgrades=" + upgrades + ";");
+
+			game.getStatsDataBase().execSQL("UPDATE stats SET spentBlues=" + spentBlues + ";");
+			game.getStatsDataBase().execSQL("UPDATE stats SET spentReds=" + spentReds + ";");
+			game.getStatsDataBase().execSQL("UPDATE stats SET spentLifes=" + spentLifes + ";");
 		} catch (SQLiteGdxException e) {
 			e.printStackTrace();
 		}
