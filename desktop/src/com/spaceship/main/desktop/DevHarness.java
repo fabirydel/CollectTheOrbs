@@ -35,6 +35,7 @@ public class DevHarness {
 	private String holdShot;
 	public java.util.function.IntConsumer speedHook;
 	private boolean smooth;
+	private Graphics realGraphics, smoothGraphics;
 
 	public DevHarness(File dir) {
 		this.dir = dir;
@@ -60,19 +61,22 @@ public class DevHarness {
 		});
 	}
 
-	/** call before the game draws a frame (the backend puts its own Gdx.graphics back each time) */
+	/** call before the game draws a frame: in smooth mode the game sees 1/60 s frames, and orbs (spawned by the clock) slow down to match */
 	public void beforeRender() {
 		if (!smooth) return;
-		Graphics g = Gdx.graphics;
-		com.spaceship.main.PlayScreen.debugSpawnScale = Math.max(1f, g.getDeltaTime()*60f);
-		Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class[] { Graphics.class }, (proxy, m, args) -> {
-			if (m.getName().equals("getDeltaTime")) return 1f/60f;
-			try {
-				return m.invoke(g, args);
-			} catch (InvocationTargetException e) {
-				throw e.getCause();
-			}
-		});
+		if (realGraphics == null) {
+			realGraphics = Gdx.graphics;
+			smoothGraphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class[] { Graphics.class }, (proxy, m, args) -> {
+				if (m.getName().equals("getDeltaTime")) return 1f/60f;
+				try {
+					return m.invoke(realGraphics, args);
+				} catch (InvocationTargetException e) {
+					throw e.getCause();
+				}
+			});
+		}
+		Gdx.graphics = smoothGraphics;
+		com.spaceship.main.PlayScreen.debugSpawnScale = Math.max(1f, realGraphics.getDeltaTime()*60f);
 	}
 
 	public void afterRender() {
