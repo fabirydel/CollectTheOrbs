@@ -39,7 +39,7 @@ Needs the Apple account:
 
 In the project:
 - [ ] App Store link in the shared message (`IOSLauncher.storeUrl`) once the app has a page
-- [ ] iPhone screenshots
+- [x] iPhone screenshots: `store/ios/screenshots/` (6.9", 1320 x 2868). Retake with the desktop harness, `CTO_IOS=1 CTO_SIZE=1320x2868` and the `smooth` command
 - [ ] Licence check of the galaxy and background art
 - [ ] Ads and the "Remove ads" purchase (left out for now, see `hasAds`): there are no current RoboVM bindings for AdMob
 - [ ] In the simulator: finish a run, tap the trophy (Game Center must open, or a message explain why not), turn the music on
