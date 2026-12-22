@@ -27,7 +27,7 @@ public interface ActionResolver {
 	public void share(String str);
 	/** Link to the game's store page, added to the shared message. */
 	public default String storeUrl(){
-		return "https://play.google.com/store/apps/details?id=com.spaceship.main.android";
+		return "https://play.google.com/store/apps/details?id=com.fabirydel.collecttheorbs";
 	}
 	
 	public int updateButtonImage();
