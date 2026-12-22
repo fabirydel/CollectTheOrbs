@@ -1,0 +1,42 @@
+<config>
+  <executableName>${app.executable}</executableName>
+  <mainClass>${app.mainclass}</mainClass>
+  <os>ios</os>
+  <target>ios</target>
+  <iosInfoPList>Info.plist.xml</iosInfoPList>
+  <iosEntitlementsPList>Entitlements.plist.xml</iosEntitlementsPList>
+  <resources>
+    <resource>
+      <directory>../android/assets</directory>
+      <excludes>
+        <exclude>**/*.db</exclude>
+        <exclude>**/*.ogg</exclude>
+        <exclude>**/.DS_Store</exclude>
+      </excludes>
+      <skipPngCrush>true</skipPngCrush>
+    </resource>
+    <resource>
+      <directory>data</directory>
+    </resource>
+  </resources>
+  <forceLinkClasses>
+    <!-- created by name from ui/menuSkin.json -->
+    <pattern>com.badlogic.gdx.scenes.scene2d.ui.*</pattern>
+    <pattern>com.badlogic.gdx.graphics.g2d.BitmapFont</pattern>
+    <pattern>com.badlogic.gdx.graphics.Color</pattern>
+  </forceLinkClasses>
+  <libs>
+    <lib>z</lib>
+    <lib>sqlite3</lib>
+  </libs>
+  <frameworks>
+    <framework>UIKit</framework>
+    <framework>OpenGLES</framework>
+    <framework>QuartzCore</framework>
+    <framework>CoreGraphics</framework>
+    <framework>OpenAL</framework>
+    <framework>AudioToolbox</framework>
+    <framework>AVFoundation</framework>
+    <framework>GameKit</framework>
+  </frameworks>
+</config>

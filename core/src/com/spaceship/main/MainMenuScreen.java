@@ -11,7 +11,6 @@ import aurelienribon.tweenengine.TweenCallback;
 import aurelienribon.tweenengine.TweenEquations;
 import aurelienribon.tweenengine.TweenManager;
 
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
@@ -608,7 +607,7 @@ public class MainMenuScreen implements Screen {
 		firstMMS = true;
 		canSelect = true;
 		
-		if(Gdx.app.getType() == ApplicationType.Android){
+		if(Main.isMobile()){
 			adHeight = game.getActionResolver().getAdHeight();
 		}else
 			adHeight = 0;
@@ -1139,7 +1138,7 @@ public class MainMenuScreen implements Screen {
 			game.setScreen(game.getPS());
 		}
 		
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			g = game.getActionResolver().updateButtonImage();
 
 		loadDataBases();
@@ -1358,7 +1357,7 @@ public class MainMenuScreen implements Screen {
 	/** Sends the best score and unlocks the achievements the saved progress has earned, once the player is signed in to Play Games
 	 *  (at launch if they already were, or later if they sign in from the trophy / ranking icons). */
 	private void syncGames(){
-		if(!Gdx.app.getType().equals(ApplicationType.Android) || !game.getActionResolver().getSignedIn())
+		if(!Main.isMobile() || !game.getActionResolver().getSignedIn())
 			return;
 		gamesSynced = true;
 		game.getActionResolver().submitScore(bestScore);
@@ -1405,7 +1404,7 @@ public class MainMenuScreen implements Screen {
 		}
 
 		if(boughtShip){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (ships >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAA");
 				if (ships >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAQ");
 				if (ships >= 10) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQAg");
@@ -1416,7 +1415,7 @@ public class MainMenuScreen implements Screen {
 			boughtShip = false;
 		}
 		if(boughtGalaxy){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (galaxies >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQBg");
 				if (galaxies >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQBw");
 				if (galaxies >= 9) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCA");
@@ -1424,7 +1423,7 @@ public class MainMenuScreen implements Screen {
 			boughtGalaxy = false;
 		}
 		if(boughtUpgrade){
-			if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+			if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 				if (upgrades >= 1) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQFw");
 				if (upgrades >= 5) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQGA");
 				if (upgrades >= 10) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQGQ");
@@ -1466,7 +1465,8 @@ public class MainMenuScreen implements Screen {
 		}else{
 			bGo.draw(game.batch);
 		}
-		bExit.draw(game.batch);
+		if(Main.canExit())
+			bExit.draw(game.batch);
 		bTrophy.draw(game.batch);
 		bLeaderboard.draw(game.batch);
 		bUpgrades.draw(game.batch);
@@ -1725,7 +1725,7 @@ public class MainMenuScreen implements Screen {
 				if(state == STANDBY){
 					if(sound == ON)
 						buttonSmall.play();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						if(game.getActionResolver().getSignedIn()){ 
 							Timer.schedule(new Task(){
 								@Override
@@ -1756,7 +1756,7 @@ public class MainMenuScreen implements Screen {
 				if(state == STANDBY){
 					if(sound == ON)
 						buttonSmall.play();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						if (game.getActionResolver().getSignedIn()){ 
 							Timer.schedule(new Task(){
 								@Override
@@ -1830,7 +1830,7 @@ public class MainMenuScreen implements Screen {
 					Gdx.input.setInputProcessor(stageHelp);
 					effectsMenuOn();
 				}	
-			}else if(Gdx.input.getX() > bExit.getX() && Gdx.input.getX() < bExit.getX() + bExit.getWidth() &&
+			}else if(Main.canExit() && Gdx.input.getX() > bExit.getX() && Gdx.input.getX() < bExit.getX() + bExit.getWidth() &&
 					Gdx.graphics.getHeight() - Gdx.input.getY() > bExit.getY() && Gdx.graphics.getHeight() - 
 					Gdx.input.getY() < bExit.getY() + bExit.getHeight() && state == STANDBY){
 				//Leaving
@@ -1846,7 +1846,7 @@ public class MainMenuScreen implements Screen {
 				Timer.schedule(new Task(){
 						@Override
 						public void run() {
-							if(Gdx.app.getType().equals(ApplicationType.Android))
+							if(Main.isMobile())
 								game.getActionResolver().giftizButtonClicked();
 						}
 					}, 0.5f);
@@ -1906,7 +1906,7 @@ public class MainMenuScreen implements Screen {
 		containerShips = new Table();
 		stageShips.addActor(containerShips);
 		containerShips.setBounds(Gdx.graphics.getWidth()/8 , counterBaseY + 1.5f*blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsShips = new Table();
 		scrollShips = new GlowScrollPane(imgsShips);
 		scrollShips.setScrollingDisabled(true, false);
@@ -2030,7 +2030,7 @@ public class MainMenuScreen implements Screen {
 		containerBgs = new Table();
 		stageGalaxies.addActor(containerBgs);
 		containerBgs.setBounds(Gdx.graphics.getWidth()/8 , counterBaseY + 1.5f*blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsBgs = new Table();
 		scrollBgs = new GlowScrollPane(imgsBgs);
 		scrollBgs.setScrollingDisabled(true, false);
@@ -2175,7 +2175,7 @@ public class MainMenuScreen implements Screen {
 		containerUpg = new Table();
 		stageUpgrades.addActor(containerUpg);
 		containerUpg.setBounds(Gdx.graphics.getWidth()/8 , counterBaseY + 1.5f*blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsUpg = new Table();
 		scrollUpg = new GlowScrollPane(imgsUpg);
 		scrollUpg.setScrollingDisabled(true, false);
@@ -2479,7 +2479,7 @@ public class MainMenuScreen implements Screen {
 		containerHelp = new Table();
 		stageHelp.addActor(containerHelp);
 		containerHelp.setBounds(Gdx.graphics.getWidth()/8 , counterBaseY + 1.5f*blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsHelp = new Table();
 		scrollHelp = new GlowScrollPane(imgsHelp);
 		scrollHelp.setScrollingDisabled(true, false);
@@ -2639,7 +2639,7 @@ public class MainMenuScreen implements Screen {
 		containerSts = new Table();
 		stageStats.addActor(containerSts);
 		containerSts.setBounds(blueCounter.getX(), counterBaseY + 1.5f*blueCounter.getHeight(), 
-				redCounter.getX() + redCounter.getWidth() - blueCounter.getX(), Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				redCounter.getX() + redCounter.getWidth() - blueCounter.getX(), Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsSts = new Table();
 		scrollSts = new GlowScrollPane(imgsSts);
 		scrollSts.setScrollingDisabled(true, false);
@@ -3092,7 +3092,7 @@ public class MainMenuScreen implements Screen {
 		containerSttngs = new Table();
 		stageSettings.addActor(containerSttngs);
 		containerSttngs.setBounds(Gdx.graphics.getWidth()/8 , counterBaseY + 1.5f*blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);	
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(counterBaseY + 1.5f*blueCounter.getHeight(), adHeight));	
 		imgsSttngs = new Table();
 		scrollSttngs = new GlowScrollPane(imgsSttngs);
 		scrollSttngs.setScrollingDisabled(true, false);
@@ -3204,8 +3204,8 @@ public class MainMenuScreen implements Screen {
 		});
 		imgsSttngs.row();
 		imgsSttngs.add(replayLabel).colspan(2).left().padTop(iSoundOn.getHeight()/4);
-		if(game.getActionResolver() != null){
-			// one-time purchase that removes the ads (Android only: the resolver is null on the desktop)
+		if(game.getActionResolver() != null && game.getActionResolver().hasAds()){
+			// one-time purchase that removes the ads (only where the game has ads: the resolver is null on the desktop)
 			imgsSttngs.row();
 			removeAdsLabel = new Label(language == ON ? "Remove ads" : "Quitar anuncios", skin){
 				@Override
@@ -4193,13 +4193,15 @@ public class MainMenuScreen implements Screen {
 
 	@Override
 	public void pause() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		// phone games are swiped away, not exited: keep what was bought or changed in the menu
+		updateDataBases();
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnPause();
 	}
 
 	@Override
 	public void resume() {
-		if(Gdx.app.getType().equals(ApplicationType.Android)){
+		if(Main.isMobile()){
 			game.getActionResolver().giftizOnResume();
 			g = game.getActionResolver().updateButtonImage();
 		}	

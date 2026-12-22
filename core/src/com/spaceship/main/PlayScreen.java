@@ -13,7 +13,6 @@ import aurelienribon.tweenengine.TweenEquations;
 import aurelienribon.tweenengine.TweenManager;
 import aurelienribon.tweenengine.equations.Sine;
 
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Sound;
@@ -519,7 +518,7 @@ public class PlayScreen implements Screen {
 
 		if(!firstMMS){
 
-			if(Gdx.app.getType().equals(ApplicationType.Android))
+			if(Main.isMobile())
 				game.getActionResolver().loadInterstital();
 
 			loadStats();
@@ -845,7 +844,7 @@ public class PlayScreen implements Screen {
 			if(state == DEAD){
 				if(firstDeath){
 					deathFx();
-					if(Gdx.app.getType().equals(ApplicationType.Android)){
+					if(Main.isMobile()){
 						// an interstitial every few game overs (skipped once the ads are removed): the launcher decides
 						Timer.schedule(new Task(){
 							@Override
@@ -924,10 +923,10 @@ public class PlayScreen implements Screen {
 					totalLifes = totalLifes + lifesCounter;
 					totalObjects = totalObjects + objCounter;
 
-					if(Gdx.app.getType().equals(ApplicationType.Android) && finalScore >= 15)
+					if(Main.isMobile() && finalScore >= 15)
 							game.getActionResolver().giftizMission();
 					
-					if(Gdx.app.getType().equals(ApplicationType.Android) && game.getActionResolver().getSignedIn()){
+					if(Main.isMobile() && game.getActionResolver().getSignedIn()){
 						game.getActionResolver().submitScore(finalScore);
 						if (finalScore >= 25) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCQ");
 						if (finalScore >= 50) game.getActionResolver().unlockAchievement("CgkIrLf9wZgEEAIQCg");
@@ -1085,11 +1084,11 @@ public class PlayScreen implements Screen {
 							buttonLarge.play(0.75f);
 						String msg;
 						if(game.getMMS().language == game.getMMS().ON)
-							msg = "Check it out! I scored " + finalScore +" points in Collect The Orbs! \n https://play.google.com/store/apps/details?id=com.spaceship.main.android";
+							msg = "Check it out! I scored " + finalScore +" points in Collect The Orbs! \n " + game.getActionResolver().storeUrl();
 						else
-							msg = "Mira! Conseguí " + finalScore +" puntos en Collect The Orbs! \n https://play.google.com/store/apps/details?id=com.spaceship.main.android";
+							msg = "Mira! Conseguí " + finalScore +" puntos en Collect The Orbs! \n " + game.getActionResolver().storeUrl();
 						game.getActionResolver().share(msg);
-					}else if(Gdx.input.getX() > bExit.getX() && Gdx.input.getX() < bExit.getX() + bExit.getWidth() && 
+					}else if(Main.canExit() && Gdx.input.getX() > bExit.getX() && Gdx.input.getX() < bExit.getX() + bExit.getWidth() && 
 							Gdx.graphics.getHeight() - Gdx.input.getY() > bExit.getY() && Gdx.graphics.getHeight() - 
 							Gdx.input.getY() < bExit.getY() + bExit.getHeight() && !clicked){
 						//Exit
@@ -1101,7 +1100,7 @@ public class PlayScreen implements Screen {
 			}
 
 			if(Gdx.input.justTouched() && state == PAUSE){
-				if(Gdx.input.getX() > bExit2.getX() && Gdx.input.getX() < bExit2.getX() + bExit2.getWidth() && 
+				if(Main.canExit() && Gdx.input.getX() > bExit2.getX() && Gdx.input.getX() < bExit2.getX() + bExit2.getWidth() && 
 						Gdx.graphics.getHeight() - Gdx.input.getY() > bExit2.getY() && Gdx.graphics.getHeight() - 
 						Gdx.input.getY() < bExit2.getY() + bExit2.getHeight() && !clicked){
 					//exit2
@@ -1331,7 +1330,7 @@ public class PlayScreen implements Screen {
 						Tween.to(bControlsOff, SpriteAccessor.POS_XY, 0.25f).delay(0.60f).ease(TweenEquations.easeInOutSine).target(game.getMMS().v5.x, game.getMMS().v5.y).start(tweenManager);
 						Tween.to(bSoundOn, SpriteAccessor.POS_XY, 0.25f).delay(0.75f).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);
 						Tween.to(bSoundOff, SpriteAccessor.POS_XY, 0.25f).delay(0.75f).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);				
-						Tween.to(bHelp, SpriteAccessor.POS_XY, 0.25f).delay(0.90f).ease(TweenEquations.easeInOutSine).target(Gdx.graphics.getWidth()/2 - bHelp.getWidth()/2, game.getMMS().v2.y).start(tweenManager);				
+						Tween.to(bHelp, SpriteAccessor.POS_XY, 0.25f).delay(0.90f).ease(TweenEquations.easeInOutSine).target(pauseHelpX(), pauseHelpY()).start(tweenManager);				
 
 						Timer.schedule(new Task(){
 							@Override
@@ -1732,7 +1731,8 @@ public class PlayScreen implements Screen {
 					bHome.draw(game.batch);
 					bRetry.draw(game.batch);
 					bShare.draw(game.batch);
-					bExit.draw(game.batch);
+					if(Main.canExit())
+						bExit.draw(game.batch);
 					if(game.getMMS().language == game.getMMS().ON){
 						greysFont.draw(game.batch, "    New    \nHighScore!", (Gdx.graphics.getWidth()/2 - com.spaceship.handlers.FontUtil.bounds(greysFont, "HighScore!").width/2),
 							Gdx.graphics.getHeight() - (Gdx.graphics.getHeight()/2 - 2f*bExit.getHeight() - Gdx.graphics.getHeight()/10)/2 + 3*adHeight/4);
@@ -1778,7 +1778,8 @@ public class PlayScreen implements Screen {
 				bPlay.draw(game.batch);
 				bHome2.draw(game.batch);
 				bRetry2.draw(game.batch);
-				bExit2.draw(game.batch);
+				if(Main.canExit())
+					bExit2.draw(game.batch);
 				bHelp.draw(game.batch);
 				if(game.getMMS().vibration == game.getMMS().ON)
 					bVibrationOn.draw(game.batch);
@@ -3097,7 +3098,7 @@ public class PlayScreen implements Screen {
 		containerHelp = new Table();
 		stageHelp.addActor(containerHelp);
 		containerHelp.setBounds(Gdx.graphics.getWidth()/8 , game.getMMS().getCounterBaseY() + 1.5f*game.getMMS().blueCounter.getHeight(), 
-				3*Gdx.graphics.getWidth()/4, Gdx.graphics.getHeight() - 0.225f*Gdx.graphics.getHeight() - adHeight);
+				3*Gdx.graphics.getWidth()/4, Main.menuHeight(game.getMMS().getCounterBaseY() + 1.5f*game.getMMS().blueCounter.getHeight(), adHeight));
 		imgsHelp = new Table();
 		scrollHelp = new ScrollPane(imgsHelp);
 		scrollHelp.setScrollingDisabled(true, false);
@@ -3231,6 +3232,15 @@ public class PlayScreen implements Screen {
 			pause();
 	}
 
+	/** Help sits in the middle of the pause ring, or in the exit button's place where there is none. */
+	private float pauseHelpX(){
+		return Main.canExit() ? Gdx.graphics.getWidth()/2 - bHelp.getWidth()/2 : game.getMMS().v3.x;
+	}
+
+	private float pauseHelpY(){
+		return Main.canExit() ? game.getMMS().v2.y : game.getMMS().v3.y;
+	}
+
 	@Override
 	public void pause(){
 		if(state == DEAD && !updatedDB){
@@ -3249,14 +3259,15 @@ public class PlayScreen implements Screen {
 			Tween.set(bControlsOff, SpriteAccessor.POS_XY).ease(TweenEquations.easeInOutSine).target(game.getMMS().v5.x, game.getMMS().v5.y).start(tweenManager);
 			Tween.set(bSoundOn, SpriteAccessor.POS_XY).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);
 			Tween.set(bSoundOff, SpriteAccessor.POS_XY).ease(TweenEquations.easeInOutSine).target(game.getMMS().v6.x, game.getMMS().v6.y).start(tweenManager);				
+			Tween.set(bHelp, SpriteAccessor.POS_XY).target(pauseHelpX(), pauseHelpY()).start(tweenManager);
 		}	
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnPause();
 	}
 
 	@Override
 	public void resume() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnResume();
 	}
 
