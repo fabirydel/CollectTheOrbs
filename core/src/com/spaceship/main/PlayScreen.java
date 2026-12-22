@@ -2770,7 +2770,7 @@ public class PlayScreen implements Screen {
 		ship.setChargeFx(speedFx.plumeLength(ct), speedFx.plumeAlpha(ct), speedFx.plumeWhite(ct));
 
 		// orbs spawn on the director's schedule (the charge-up doesn't interrupt it)
-		if(TimeUtils.nanoTime() - lastBallTime > director.spawnGap()*ballSpawnSpeed*1000000000d)
+		if(TimeUtils.nanoTime() - lastBallTime > director.spawnGap()*ballSpawnSpeed*debugSpawnScale*1000000000d)
 			spawnBall();
 	}
 
@@ -2804,6 +2804,8 @@ public class PlayScreen implements Screen {
 	/** Test hook: start the charge-up now (dev driver). */
 	/** dev driver: power-up types to hold at the start of every game (null = normal) */
 	public static int[] debugItems;
+	/** dev driver: how much slower than real time the game runs (orbs are spawned by the clock), 1 = normal */
+	public static float debugSpawnScale = 1f;
 
 	/** dev driver: drop a power-up orb straight onto the ship */
 	public void debugItem(){

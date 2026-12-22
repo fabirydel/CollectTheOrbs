@@ -64,6 +64,7 @@ public class DevHarness {
 	public void beforeRender() {
 		if (!smooth) return;
 		Graphics g = Gdx.graphics;
+		com.spaceship.main.PlayScreen.debugSpawnScale = Math.max(1f, g.getDeltaTime()*60f);
 		Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class[] { Graphics.class }, (proxy, m, args) -> {
 			if (m.getName().equals("getDeltaTime")) return 1f/60f;
 			try {
