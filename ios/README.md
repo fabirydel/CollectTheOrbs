@@ -34,7 +34,7 @@ Needs the Apple account:
 - [ ] Register the bundle id `com.fabirydel.collecttheorbs` with the Game Center capability
 - [ ] Create the app record in App Store Connect
 - [ ] Provisioning profiles: development and App Store
-- [ ] Game Center: leaderboard `high_score` and the achievements named in `GameCenter.java`, plus `platinum`
+- [ ] Game Center: leaderboard `high_score` and the achievements, from `store/ios/listing.md` and `store/ios/achievements/`
 - [ ] Paste the listing and answers from `store/ios/listing.md`: App Privacy, age rating, category, price, support and privacy policy links
 
 In the project:
