@@ -13,8 +13,8 @@ Text to paste into App Store Connect. The number after each field is Apple's lim
 | Category | Games: Arcade, Action |
 | Price | Free |
 | Privacy policy URL | https://fabirydel.com/CollectTheOrbs/#privacy |
-| Support URL | https://fabirydel.com/CollectTheOrbs/ |
-| Marketing URL | https://fabirydel.com/CollectTheOrbs/ |
+| Support URL | https://fabirydel.com/CollectTheOrbs/iphone.html |
+| Marketing URL | leave empty: the home page is about the Android version, and Apple does not want other platforms in the listing |
 | Copyright | 2026 Fabian Rydel |
 
 ## English (U.S.)
@@ -48,13 +48,17 @@ No ads, no purchases, and it plays offline. In English and Spanish.
 
 Ship art by MillionthVector (Alan Guyant), licensed CC BY 4.0, modified.
 
-## Spanish
+## Spanish (Mexico) and Spanish (Spain)
+Apple has two Spanish entries: add both and paste the same text. Mexico is also what most of Latin America sees.
+
+### Name (30)
+Collect The Orbs
 
 ### Subtitle (30)
 Arcade de reflejos y neón
 
 ### Promotional text (170)
-Cambia el color de tu escudo, atrapa los orbes del mismo color y sobrevive a una carrera espacial que nunca deja de acelerar. Sin anuncios y sin conexión.
+Cambia el color de tu escudo, atrapa los orbes del mismo color y sobrevive a una carrera espacial que nunca deja de acelerar. Sin anuncios, y se juega sin internet.
 
 ### Keywords (100)
 reflejos,escudo,espacio,nave,color,galaxia,infinito,rápido,puntos,casual,velocidad,orbes
@@ -65,7 +69,7 @@ Haz coincidir tu escudo con el orbe. El azul atrapa azul, el rojo atrapa rojo, y
 Mantén pulsado el lado izquierdo o derecho de la pantalla para volar. Toca el centro para cambiar de escudo. Cada 30 segundos la nave se carga y salta a una velocidad mayor, con 8 niveles.
 
 MANTÉN LOS COLORES PAREJOS
-Tu puntaje es el color que menos has recogido, así que juntar solo uno no sirve de nada.
+Tu puntuación es el color que menos has recogido, así que juntar solo uno no sirve de nada.
 
 DIEZ PODERES
 Duplica o triplica un color, ralentiza todo o convierte cada orbe en el color que necesitas.
@@ -76,9 +80,9 @@ GASTA TUS ORBES
 - Seis mejoras: velocidad de la nave, más barra de energía, más energía inicial, espacios para poderes, poderes iniciales y poderes más largos
 
 GAME CENTER
-Consigue 26 logros y lleva tu mejor puntaje a la clasificación. Iniciar sesión es opcional.
+Consigue 26 logros y lleva tu mejor puntuación a la clasificación. Iniciar sesión es opcional.
 
-Sin anuncios, sin compras y sin necesidad de conexión. En español e inglés.
+Sin anuncios, sin compras, y se juega sin internet. En español e inglés.
 
 Arte de las naves de MillionthVector (Alan Guyant), con licencia CC BY 4.0, modificado.
 
@@ -99,7 +103,9 @@ No account is needed. The first run is a short guided tutorial. Game Center sign
 it. Ships, galaxies and upgrades are bought only with orbs collected in the game; there are no in-app purchases.
 
 ## Game Center
-**Leaderboard:** classic, ID `high_score`, name "Best Score", integer, best score, high to low.
+**Leaderboard:** classic, ID `high_score`, integer, best score, high to low. Name: "Best Score" in English, "Mejor puntuación" in Spanish.
 
-**Achievements:** use `store/achievements/achievements.csv`: `key` is the achievement ID, `icon` the image next to it. All 26 are visible and can be
-earned once. Together they give 815 points. The IDs must match exactly; the game reports them from `GameCenter.java`.
+**Achievements:** everything to enter is in `store/ios/achievements/`: `achievements.csv` has one row per achievement (ID, points, image, and the
+name and the texts before and after earning it, in English and Spanish), next to the 1024 x 1024 images Apple asks for. All 26 are visible and can be
+earned once. Together they give 815 of the 1000 points allowed. The IDs must match exactly, because the game reports them from `GameCenter.java`, and
+they can't be changed later. Made by `python3 tools/art/achievements.py --ios`.

@@ -1,6 +1,8 @@
-"""Play Games achievement icons (512x512) and the list to paste into the Play Console.
+"""Achievement icons and texts for Play Games (512x512) and for Game Center (1024x1024, English and Spanish).
 
-Run from the repo root:  python3 tools/art/achievements.py   -> store/achievements/*.png and achievements.csv
+Run from the repo root:
+  python3 tools/art/achievements.py         -> store/achievements/*.png, achievements.csv and the Play Console import zips
+  python3 tools/art/achievements.py --ios   -> store/ios/achievements/*.jpg and achievements.csv, to enter in App Store Connect
 """
 import csv, os, sys
 import numpy as np
@@ -45,6 +47,44 @@ ACH = [
     ('upgrades_18', 'UPGRADES', 18, GOLD, 'Fully Upgraded', 'Buy 18 upgrades.', 60),
     ('platinum', 'PLATINUM', 0, PLATINUM, 'Platinum', 'Unlock all the other achievements.', 100),
 ]
+
+
+# Game Center: (name in Spanish, before earning it in Spanish, after earning it in Spanish). Words as in the game's own Spanish.
+ES = {
+    'score_25': ('Primer brillo', 'Recoge 25 orbes de cada color en una sola partida.', 'Recogiste 25 orbes de cada color en una sola partida.'),
+    'score_50': ('Estrella naciente', 'Recoge 50 orbes de cada color en una sola partida.', 'Recogiste 50 orbes de cada color en una sola partida.'),
+    'score_75': ('Cazador de orbes', 'Recoge 75 orbes de cada color en una sola partida.', 'Recogiste 75 orbes de cada color en una sola partida.'),
+    'score_100': ('Centenar', 'Recoge 100 orbes de cada color en una sola partida.', 'Recogiste 100 orbes de cada color en una sola partida.'),
+    'score_200': ('Maestro de los orbes', 'Recoge 200 orbes de cada color en una sola partida.', 'Recogiste 200 orbes de cada color en una sola partida.'),
+    'score_300': ('Leyenda de los orbes', 'Recoge 300 orbes de cada color en una sola partida.', 'Recogiste 300 orbes de cada color en una sola partida.'),
+    'ships_1': ('Puerta del hangar', 'Desbloquea tu primera nave extra.', 'Desbloqueaste tu primera nave extra.'),
+    'ships_5': ('Pequeño escuadrón', 'Desbloquea 5 naves.', 'Desbloqueaste 5 naves.'),
+    'ships_10': ('Capitán de flota', 'Desbloquea 10 naves.', 'Desbloqueaste 10 naves.'),
+    'ships_25': ('Almirante', 'Desbloquea 25 naves.', 'Desbloqueaste 25 naves.'),
+    'ships_50': ('Armada', 'Desbloquea 50 naves.', 'Desbloqueaste 50 naves.'),
+    'ships_74': ('Flota completa', 'Desbloquea 74 naves.', 'Desbloqueaste 74 naves.'),
+    'galaxies_1': ('Observador de estrellas', 'Desbloquea tu primera galaxia extra.', 'Desbloqueaste tu primera galaxia extra.'),
+    'galaxies_5': ('Viajero', 'Desbloquea 5 galaxias.', 'Desbloqueaste 5 galaxias.'),
+    'galaxies_9': ('Saltador de galaxias', 'Desbloquea 9 galaxias.', 'Desbloqueaste 9 galaxias.'),
+    'games_1': ('Despegue', 'Juega tu primera partida.', 'Jugaste tu primera partida.'),
+    'games_10': ('Enganchado', 'Juega 10 partidas.', 'Jugaste 10 partidas.'),
+    'games_25': ('Habitual', 'Juega 25 partidas.', 'Jugaste 25 partidas.'),
+    'games_50': ('Piloto dedicado', 'Juega 50 partidas.', 'Jugaste 50 partidas.'),
+    'games_100': ('Veterano', 'Juega 100 partidas.', 'Jugaste 100 partidas.'),
+    'games_500': ('Toda una vida en órbita', 'Juega 500 partidas.', 'Jugaste 500 partidas.'),
+    'upgrades_1': ('Aprendiz', 'Compra tu primera mejora.', 'Compraste tu primera mejora.'),
+    'upgrades_5': ('Mecánico', 'Compra 5 mejoras.', 'Compraste 5 mejoras.'),
+    'upgrades_10': ('Ingeniero', 'Compra 10 mejoras.', 'Compraste 10 mejoras.'),
+    'upgrades_18': ('Todo mejorado', 'Compra 18 mejoras.', 'Compraste 18 mejoras.'),
+    'platinum': ('Platino', 'Desbloquea todos los demás logros.', 'Desbloqueaste todos los demás logros.'),
+}
+PAST = {'Collect': 'collected', 'Unlock': 'unlocked', 'Play': 'played', 'Buy': 'bought'}
+
+
+def earned(desc):
+    """'Unlock 5 ships.' -> 'You unlocked 5 ships.' (Game Center shows another text once it is earned)"""
+    verb, rest = desc.split(' ', 1)
+    return 'You %s %s' % (PAST[verb], rest)
 
 
 SINGULAR = {'SHIPS': 'SHIP', 'GALAXIES': 'GALAXY', 'GAMES': 'GAME', 'UPGRADES': 'UPGRADE', 'ORBS': 'ORB'}
@@ -104,40 +144,41 @@ def trophy_layer(h, color):
     return out.resize((int(out.width * k), int(out.height * k)), Image.LANCZOS)
 
 
-def platinum_icon(color):
-    size = 512
+def platinum_icon(color, k=1):
+    size = 512 * k
     im = S.background(size, size, seed=77, stars=0.6)
-    for inset, width in ((40, 12), (74, 8)):
+    for inset, width in ((40 * k, 12 * k), (74 * k, 8 * k)):
         ring = Image.new('L', (size, size), 0)
         ImageDraw.Draw(ring).ellipse((inset, inset, size - inset, size - inset), outline=255, width=width)
         im = S.add(im, UI.neon_text(ring, color, 8.0), (size / 2, size / 2))
-    im = S.add(im, trophy_layer(236, color), (size / 2, 212))
+    im = S.add(im, trophy_layer(236 * k, color), (size / 2, 212 * k))
     f = UI.BMFont('fonts/prototype128blueWhite')
-    t = UI.neon_text(S.pad(f.mask('PLATINUM', 26), 40), color, 3.0)
-    im = S.add(im, t, (size / 2, 352))
+    t = UI.neon_text(S.pad(f.mask('PLATINUM', 26), 40 * k), color, 3.0)
+    im = S.add(im, t, (size / 2, 352 * k))
     return im.convert('RGB')
 
 
-def icon(group, number, color):
+def icon(group, number, color, k=1):
+    """k = 1: 512 px, k = 2: 1024 px (text and glow sizes follow the art scale)"""
+    N.set_scale(k)
     if group == 'PLATINUM':
-        return platinum_icon(color)
+        return platinum_icon(color, k)
     if number == 1:
         group = SINGULAR[group]
-    N.set_scale(1)
-    size = 512
+    size = 512 * k
     im = S.background(size, size, seed=sum(map(ord, group[:3])) + number, stars=0.6)
     ring = Image.new('L', (size, size), 0)
     d = ImageDraw.Draw(ring)
-    d.ellipse((46, 46, size - 46, size - 46), outline=255, width=14)
+    d.ellipse((46 * k, 46 * k, size - 46 * k, size - 46 * k), outline=255, width=14 * k)
     layer = UI.neon_text(ring, color, 9.0)
     im = S.add(im, layer, (size / 2, size / 2))
     f = UI.BMFont('fonts/prototype128blueWhite')
     num = str(number)
     h = 100 if len(num) < 3 else 78
-    t = UI.neon_text(S.pad(f.mask(num, h), 40), color, 3.0)
-    im = S.add(im, t, (size / 2, size / 2 - 18))
-    lab = UI.neon_text(S.pad(f.mask(group, 22), 30), color, 2.5)
-    im = S.add(im, lab, (size / 2, size / 2 + 78))
+    t = UI.neon_text(S.pad(f.mask(num, h), 40 * k), color, 3.0)
+    im = S.add(im, t, (size / 2, size / 2 - 18 * k))
+    lab = UI.neon_text(S.pad(f.mask(group, 22), 30 * k), color, 2.5)
+    im = S.add(im, lab, (size / 2, size / 2 + 78 * k))
     return im.convert('RGB')
 
 
@@ -158,7 +199,22 @@ def build_zip(mapping_name):
     return path
 
 
-if __name__ == '__main__':
+def ios():
+    """Game Center: 1024x1024 images and one row per achievement with everything App Store Connect asks for."""
+    out = os.path.join(UI.ROOT, 'store', 'ios', 'achievements')
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, 'achievements.csv'), 'w', newline='', encoding='utf-8') as fh:
+        w = csv.writer(fh)
+        w.writerow(['id', 'points', 'image', 'name_en', 'before_en', 'earned_en', 'name_es', 'before_es', 'earned_es'])
+        for key, group, n, color, name, desc, pts in ACH:
+            icon(group, n, color, 2).save(os.path.join(out, key + '.jpg'), quality=92, dpi=(72, 72))
+            w.writerow([key, pts, key + '.jpg', name, desc, earned(desc)] + list(ES[key]))
+    print(len(ACH), 'achievements,', sum(a[6] for a in ACH), 'points')
+
+
+if __name__ == '__main__' and '--ios' in sys.argv:
+    ios()
+elif __name__ == '__main__':
     rows = []
     for key, group, n, color, name, desc, pts in ACH:
         icon(group, n, color).save(os.path.join(OUT, key + '.png'))
