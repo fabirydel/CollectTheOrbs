@@ -3820,8 +3820,8 @@ public class MainMenuScreen implements Screen {
 	public void loadBgs(int t){
 		switch(t){
 		case 0:
-			game.assetManager.load("res/bgs/bgBlack1.png", Texture.class);
-			game.assetManager.load("res/bgs/bgBlack2.png", Texture.class);			
+			game.assetManager.load("res/bgs/bgBlack1.jpg", Texture.class);
+			game.assetManager.load("res/bgs/bgBlack2.jpg", Texture.class);			
 			break;
 		case 1:
 			game.assetManager.load("res/bgs/bgBrownDark1.jpg", Texture.class);
@@ -3866,8 +3866,8 @@ public class MainMenuScreen implements Screen {
 	private void loadFirstBg(){
 		switch(galaxySelected){
 		case 0:
-			bgs[0] = new Sprite(game.assetManager.get("res/bgs/bgBlack1.png", Texture.class));
-			bgs[1] = new Sprite(game.assetManager.get("res/bgs/bgBlack2.png", Texture.class));
+			bgs[0] = new Sprite(game.assetManager.get("res/bgs/bgBlack1.jpg", Texture.class));
+			bgs[1] = new Sprite(game.assetManager.get("res/bgs/bgBlack2.jpg", Texture.class));
 			break;
 		case 1:
 			bgs[2] = new Sprite(game.assetManager.get("res/bgs/bgBrownDark1.jpg", Texture.class));
@@ -3913,8 +3913,8 @@ public class MainMenuScreen implements Screen {
 			if(game.assetManager.update()){
 				switch(bgLoaded){
 				case 0:
-					bgs[0] = new Sprite(game.assetManager.get("res/bgs/bgBlack1.png", Texture.class));
-					bgs[1] = new Sprite(game.assetManager.get("res/bgs/bgBlack2.png", Texture.class));
+					bgs[0] = new Sprite(game.assetManager.get("res/bgs/bgBlack1.jpg", Texture.class));
+					bgs[1] = new Sprite(game.assetManager.get("res/bgs/bgBlack2.jpg", Texture.class));
 					break;
 				case 1:
 					bgs[2] = new Sprite(game.assetManager.get("res/bgs/bgBrownDark1.jpg", Texture.class));

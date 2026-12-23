@@ -95,8 +95,8 @@ Answer "None" or "No" to everything: no violence, no gambling, no web access, no
 privacy policy says the game is not directed to children under 13).
 
 ## Content rights
-The game contains third-party content: the ship art (CC BY 4.0, credited in the description and on the web page). Finish the licence check of the
-galaxy and background art before answering that you have the rights to all of it.
+The game contains third-party content: the ship art (CC BY 4.0, credited in the description and on the web page). The galaxies
+are drawn by the game's own script (`tools/art/galaxies.py`).
 
 ## Notes for App Review
 No account is needed. The first run is a short guided tutorial. Game Center sign-in is optional: the trophy and ranking icons on the main menu open

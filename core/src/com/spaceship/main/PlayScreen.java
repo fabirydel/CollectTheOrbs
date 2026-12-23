@@ -2850,8 +2850,8 @@ public class PlayScreen implements Screen {
 	public void loadBgs(int t){
 		switch(t){
 		case 0:
-			bgs1 = new Sprite(game.assetManager.get("res/bgs/bgBlack1.png", Texture.class));
-			bgs2 = new Sprite(game.assetManager.get("res/bgs/bgBlack2.png", Texture.class));
+			bgs1 = new Sprite(game.assetManager.get("res/bgs/bgBlack1.jpg", Texture.class));
+			bgs2 = new Sprite(game.assetManager.get("res/bgs/bgBlack2.jpg", Texture.class));
 			break;
 		case 1:
 			bgs1 = new Sprite(game.assetManager.get("res/bgs/bgBrownDark1.jpg", Texture.class));

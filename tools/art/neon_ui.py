@@ -1,7 +1,7 @@
 """Neon restyle of cards, touch pads, HUD pieces and fonts for Collect The Orbs.
 
-Run from the repo root:  python3 tools/art/neon_ui.py [fonts|hud|cards|pads]
-Inputs that are restyled in place (fonts, HUD, ship and galaxy art) are always read from the last
+Run from the repo root:  python3 tools/art/neon_ui.py [fonts|hud|cards|galaxies|pads]
+Inputs that are restyled in place (fonts, HUD, ship art) are always read from the last
 commit before the neon work (BASE), so the script can be re-run without compounding changes.
 """
 import io, math, os, re, subprocess, sys
@@ -10,6 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
 import neon as N
+from galaxies import NAMES as GALAXIES
 from neon_tube import tube_rgba, centre_line
 from neon import TUBE_WHITE
 from neon import CYAN, RED, GOLD, PURPLE, WHITE, NEUTRAL, tint, glow, radial
@@ -253,19 +254,14 @@ def parse_prices():
     return ships, gal, ups
 
 
-def galaxy_thumb(sheet_name, k):
-    sheet = orig('res/bgs/%s.png' % sheet_name)
-    t = sheet.crop((k * 220, 0, k * 220 + 220, 298))
-    arr = np.asarray(t.convert('L'), dtype=np.float32)
-    ys, xs = np.where(arr < 205)
-    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    img = t.crop((x0, y0, x1 + 1, y1 + 1)).convert('RGB')
-    return img
+def galaxy_thumb(i):
+    """galaxy i (0..9) as drawn by galaxies.py, cut to the shape of the round window"""
+    return Image.open(os.path.join(ASSETS, 'res', 'bgs', 'bg%s1.jpg' % GALAXIES[i])).convert('RGB').crop((0, 42, 784, 1107))
 
 
-def bought_galaxy_tile(sheet_name, k):
+def bought_galaxy_tile(i):
     t = tile(220, 298, (NEUTRAL,), None, 22)
-    th = galaxy_thumb(sheet_name, k)
+    th = galaxy_thumb(i)
     w, h = int(184 * N.U), int(250 * N.U)
     th = th.resize((w, h), Image.LANCZOS).convert('RGBA')
     m = Image.new('L', (w, h), 0)
@@ -276,6 +272,23 @@ def bought_galaxy_tile(sheet_name, k):
     th = Image.alpha_composite(Image.alpha_composite(glow(ring, 3, NEUTRAL, 0.9), th), ring)
     t.alpha_composite(th, (int((220 * N.U - w) / 2), int((298 * N.U - h) / 2)))
     return t
+
+
+def build_galaxy_cards():
+    N.set_scale(2)
+    font = TubeFont()
+    gal = parse_prices()[1]
+    for s in (1, 2):
+        price = N.canvas(1100, 298)
+        bought = N.canvas(1100, 298)
+        for j in range(5):
+            i = (s - 1) * 5 + j
+            bt = bought_galaxy_tile(i)
+            stamp(bought, bt, j, 220)
+            r, b = gal[i] if i in gal else (0, 0)
+            stamp(price, bt if i == 0 else price_tile(font, 220, 298, r, b, flip=(i % 2 == 0), radius=22, horiz=True, size=52), j, 220)
+        N.finish(price, 1100, 298, 'bgs/bgsPrice%d.png' % s)
+        N.finish(bought, 1100, 298, 'bgs/bgsBought%d.png' % s)
 
 
 def build_cards():
@@ -297,17 +310,7 @@ def build_cards():
             stamp(price, bt if i == 0 else price_tile(font, 149, 149, r, b, flip=(i % 2 == 0)), j, 149)
         N.finish(price, W, 149, 'ships/%s.png' % name)
         N.finish(bought, W, 149, 'ships/%s.png' % bname)
-    for s in (1, 2):
-        price = N.canvas(1100, 298)
-        bought = N.canvas(1100, 298)
-        for j in range(5):
-            i = (s - 1) * 5 + j
-            bt = bought_galaxy_tile('bgsBought%d' % s, j)
-            stamp(bought, bt, j, 220)
-            r, b = gal[i] if i in gal else (0, 0)
-            stamp(price, bt if i == 0 else price_tile(font, 220, 298, r, b, flip=(i % 2 == 0), radius=22, horiz=True, size=52), j, 220)
-        N.finish(price, 1100, 298, 'bgs/bgsPrice%d.png' % s)
-        N.finish(bought, 1100, 298, 'bgs/bgsBought%d.png' % s)
+    build_galaxy_cards()
     sheet = N.canvas(745, 149)
     for j, v in enumerate([25, 50, 100, 150, 200]):
         t = tile(149, 149, (GOLD,), None, 14)
@@ -659,6 +662,8 @@ if __name__ == '__main__':
         build_hud()
     if 'cards' in parts:
         build_cards()
+    if 'galaxies' in parts:
+        build_galaxy_cards()
     if 'pads' in parts:
         build_pads()
     if 'play' in parts:
