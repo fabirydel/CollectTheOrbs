@@ -162,7 +162,7 @@ public class DevHarness {
 			if (speedHook != null) speedHook.accept(-3);		// drop a power-up orb onto the ship
 		} else if (c[0].equals("charge")) {
 			if (speedHook != null) speedHook.accept(-1);
-		} else if (c[0].equals("sky")) {		// sky KIND Y: a planet or "hole" right now, Y screen heights up
+		} else if (c[0].equals("sky")) {		// sky KIND Y: a planet, "hole" or "comet" right now, Y screen heights up
 			com.spaceship.handlers.SkyBodies.debugShow(c[1], Float.parseFloat(c[2]));
 		} else if (c[0].equals("wait")) {
 			waitUntil = millis() + Long.parseLong(c[1]);

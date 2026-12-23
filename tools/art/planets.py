@@ -161,18 +161,18 @@ def ring():
 
 def hole():
     """a black hole: light rays followed backwards from the eye through bent space, past a thin disc of hot dust"""
-    n = 1024
+    n, m = 2048, 1024
     r = np.random.default_rng(9)
-    x, y = [a.astype(F) for a in np.meshgrid(np.linspace(-13.5, 13.5, n), np.linspace(13.5, -13.5, n))]
+    x, y = [a.astype(F) for a in np.meshgrid(np.linspace(-13.5, 13.5, n), np.linspace(6.75, -6.75, m))]
     tilt = np.radians(7.5)
     eye = 40.
     fwd, up = np.array([0, -np.sin(tilt), -np.cos(tilt)]), np.array([0, np.cos(tilt), -np.sin(tilt)])
-    pos = np.broadcast_to((-fwd * eye)[:, None, None], (3, n, n)).astype(F).copy()
+    pos = np.broadcast_to((-fwd * eye)[:, None, None], (3, m, n)).astype(F).copy()
     vel = fwd[:, None, None] * eye + np.stack([x, y * up[1], y * up[2]])
     vel = (vel / np.linalg.norm(vel, axis=0)).astype(F)
     pos += vel * (eye - 16)
     h2 = (np.cross(pos, vel, axis=0) ** 2).sum(0)
-    light, clear, dead = np.zeros((n, n), F), np.ones((n, n), F), np.zeros((n, n), bool)
+    light, clear, dead = np.zeros((m, n), F), np.ones((m, n), F), np.zeros((m, n), bool)
     ph = r.normal(0, 1, (24, 512)).astype(F)
 
     def dust(rad, ang):
@@ -182,7 +182,7 @@ def hole():
             t = gaussian_filter(np.random.default_rng(90 + i).normal(0, 1, (fa * 4, 1024)), .8, mode='wrap').astype(F)
             s = s + .68 ** i * map_coordinates(t, [((ang + 5 * rad ** -.5 * 3) / (2 * np.pi) * fa * 4) % (fa * 4), (rad * fr) % 1024], order=1, mode='grid-wrap') * 2.6
         return s
-    seen = np.zeros((n, n), np.uint8)
+    seen = np.zeros((m, n), np.uint8)
     for _ in range(520):
         rr = np.sqrt((pos ** 2).sum(0))
         dt = np.clip(rr * .045, .02, .6)
@@ -206,19 +206,41 @@ def hole():
         dead |= rr < 1.02
         pos[:, dead] = 1.
         vel[:, dead] = 0
-    lum = light + .32 * gaussian_filter(light, 5) + .22 * gaussian_filter(light, 22) + .16 * gaussian_filter(light, 60)
-    fade = 1 - ss(10.5, 13.4, np.hypot(x, y))
+    lum = light + .32 * gaussian_filter(light, 10) + .22 * gaussian_filter(light, 44) + .16 * gaussian_filter(light, 110)
+    fade = 1 - ss(10.5, 13.4, np.hypot(x, y * 1.95))
     lum = (1 - np.exp(-1.35 * lum)) * fade
-    rgb = np.stack([lum ** .8, lum ** 1.02 * .84, lum ** 1.35 * .66], -1)
     # only its shadow hides what is behind; the dust is a glow, or it would look like a dark smear on a bright galaxy
-    a = np.maximum(gaussian_filter(dead.astype(F), .8), .75 * lum)
-    rgb = np.clip(rgb + r.normal(0, .008, (n, n, 1)) * lum[..., None] ** .5, 0, 1)
-    Image.fromarray((np.dstack([rgb, a]) * 255).astype(np.uint8)).save(os.path.join(OUT, 'hole.png'))
+    a = np.maximum(gaussian_filter(dead.astype(F), 1.2), .75 * lum)
+    lum = np.clip(lum + r.normal(0, .008, (m, n)) * lum ** .5, 0, 1)
+    Image.fromarray((np.dstack([lum, a]) * 255).astype(np.uint8), 'LA').save(os.path.join(OUT, 'hole.png'), optimize=True)
+
+
+def comet():
+    """a comet: a hazy head a twelfth into the picture, a broad bent tail of dust in fine streaks and a thin straight one of gas"""
+    n, m = 2048, 1024
+    r = np.random.default_rng(17)
+    x, y = [a.astype(F) for a in np.meshgrid((np.arange(n) + .5) / n - 1 / 12, ((np.arange(m) + .5) / m - .5) / 2)]
+    s = np.maximum(x, 0) / (11 / 12)
+
+    def streaks(v, f, n=6):                                      # long along the tail, fine across it
+        return sum(.7 ** i * map_coordinates(r.normal(0, 1, (4096, 24)).astype(F), [v * f * 1.8 ** i + 2048, s * (3 + i) + 4], order=3, mode='grid-wrap', prefilter=False) for i in range(n))
+    bend = .15 * s ** 1.7
+    wide = .012 + .13 * s ** .85
+    v = (y - bend) / wide
+    dust = np.exp(-np.where(v < 0, v * 1.5, v * .8) ** 2) * np.exp(-2.6 * s) * np.clip(1 + .22 * streaks(v, 9), .1, 2) * (.03 / wide) ** .45
+    g = (y + .035 * s + .004 * np.sin(s * 19) * s) / (.004 + .022 * s)
+    gas = np.exp(-g ** 2) * np.exp(-1.7 * s) * np.clip(1 + .45 * streaks(g, 3), 0, 2.4) * .3
+    d = np.hypot(x, y)
+    tail = (dust * .85 + gas) * ss(-.004, .02, x) * (1 - ss(.72, 1, s)) * (1 - ss(.19, .245, np.abs(y)))
+    head = .5 * np.exp(-(d / .006) ** 1.2) + .36 * np.exp(-d / .013) + .13 * np.exp(-d / .035)
+    lum = 1 - np.exp(-1.2 * (gaussian_filter(tail, 1.5) + head))
+    lum = np.clip(lum + r.normal(0, .006, (m, n)) * lum ** .5, 0, 1) * (1 - ss(.06, .083, -x))
+    Image.fromarray((np.dstack([lum, lum * 0]) * 255).astype(np.uint8), 'LA').save(os.path.join(OUT, 'comet.png'), optimize=True)
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'ring', 'hole'):
+    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'ring', 'hole', 'comet'):
         out = globals()[name]()
         if out:
             tone, h, k = out
