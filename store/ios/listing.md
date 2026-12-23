@@ -105,7 +105,7 @@ it. Ships, galaxies and upgrades are bought only with orbs collected in the game
 ## Game Center
 **Leaderboard:** classic, ID `high_score`, integer, best score, high to low. Name: "Best Score" in English, "Mejor puntuación" in Spanish.
 
-**Achievements:** everything to enter is in `store/ios/achievements/`: `achievements.csv` has one row per achievement (ID, points, image, and the
-name and the texts before and after earning it, in English and Spanish), next to the 1024 x 1024 images Apple asks for. All 26 are visible and can be
+**Achievements:** everything to enter is in `store/ios/achievements/`: `achievements.csv` has one row per achievement (reference name, ID, points, image, and
+the name and the texts before and after earning it, in English and Spanish), next to the 1024 x 1024 images Apple asks for. All 26 are visible and can be
 earned once. Together they give 815 of the 1000 points allowed. The IDs must match exactly, because the game reports them from `GameCenter.java`, and
 they can't be changed later. Made by `python3 tools/art/achievements.py --ios`.
