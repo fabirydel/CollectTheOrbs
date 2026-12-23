@@ -8,16 +8,16 @@ store/ios/screenshots/.
   --load   seconds from the start of the game to the main menu (default 35; about 75 without a graphics card)
   --jobs   how many games to run at once (default 1)
 """
-import argparse, os, shutil, sqlite3, struct, subprocess, sys, time
+import argparse, os, shutil, signal, sqlite3, struct, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = '/tmp/cto_screenshots'
 SIZE = (1320, 2868)
 
-# Collect some of both colors first, so the score is not 0
-PLAY = ['tap 224 304', 'wait 9000', 'god'] + ['hold 60 800 5', 'wait 2500', 'tap 224 900', 'hold 400 800 5', 'wait 2500',
-        'hold 400 800 4', 'tap 224 900', 'wait 1500'] * 5
+# Collect both colors for a while first, at a higher speed (more orbs), then go back to one where the trails are short
+PLAY = ['tap 224 304', 'wait 9000', 'god', 'tier 4'] + ['hold 60 800 5', 'wait 2500', 'tap 224 900', 'hold 400 800 5', 'wait 2500',
+        'hold 400 800 4', 'tap 224 900', 'wait 1500'] * 20 + ['tier 1']
 # From "smooth" on, "wait" is game time. 5 s fill the screen with evenly spaced orbs.
 SMOOTH = ['smooth', 'hold 60 800 25', 'wait 5000']
 
@@ -41,10 +41,36 @@ def start(out, work, **extra):
     subprocess.run([os.path.join(ROOT, 'tools', 'dev', 'desktop.sh'), 'start'], env=env, check=True)
 
 
-def quit(out):
+def signal_to(pid, sig):
+    """False if that process is gone."""
+    try:
+        os.kill(pid, sig)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def running(pid):
+    return signal_to(pid, 0)
+
+
+def stop(out):
+    """Asks the game to quit; if it does not within 20 s (frozen), stops that process."""
+    try:
+        with open(os.path.join(out, 'pid')) as fh:
+            pid = int(fh.read())
+        os.remove(os.path.join(out, 'pid'))
+    except (OSError, ValueError):
+        return      # it never started
     with open(os.path.join(out, 'cmd'), 'w') as fh:
         fh.write('quit\n')
-    time.sleep(3)
+    for sig, seconds in ((signal.SIGTERM, 20), (signal.SIGKILL, 5)):
+        end = time.time() + seconds
+        while running(pid):
+            if time.time() > end:
+                signal_to(pid, sig)
+                break
+            time.sleep(0.2)
 
 
 def new_game():
@@ -52,8 +78,11 @@ def new_game():
     base = os.path.join(OUT, 'new-game')
     shutil.rmtree(base, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, 'android', 'assets'), base, ignore=shutil.ignore_patterns('*.db', '*.db-journal'))
-    start(os.path.join(OUT, 'first-start'), base)
-    quit(os.path.join(OUT, 'first-start'))
+    first = os.path.join(OUT, 'first-start')
+    try:
+        start(first, base)
+    finally:
+        stop(first)
 
 
 def stage(folder, galaxy, ship):
@@ -84,6 +113,16 @@ def png_size(path):
 
 
 def take(name, load):
+    """One scene; a problem in it is reported and does not stop the others."""
+    try:
+        return play(name, load)
+    except Exception as e:
+        return '%s: FAILED (%s), see %s/run.log' % (name, e, os.path.join(OUT, name))
+    finally:
+        stop(os.path.join(OUT, name))
+
+
+def play(name, load):
     galaxy, ship, items, commands = SCENES[name]
     out, work = os.path.join(OUT, name), os.path.join(OUT, name + '-game')
     shutil.rmtree(out, ignore_errors=True)
@@ -98,7 +137,7 @@ def take(name, load):
     while not os.path.exists(os.path.join(out, 'idle')) and time.time() < end:
         time.sleep(0.5)
     done = os.path.exists(os.path.join(out, 'idle'))
-    quit(out)
+    stop(out)
     pictures = [os.path.join(out, f) for f in sorted(os.listdir(out)) if f.endswith('.png')]
     wrong = [p for p in pictures if png_size(p) != SIZE]
     if not done or wrong or len(pictures) != sum(c.startswith('shot') for c in commands):

@@ -47,7 +47,8 @@ project(':desktop') {
     }
     application {
         mainClass = 'com.spaceship.main.desktop.DesktopLauncher'
-        applicationDefaultJvmArgs = ['-XstartOnFirstThread']
+        // macOS needs this option for the window; Java on other systems refuses to start with it
+        applicationDefaultJvmArgs = System.getProperty('os.name').contains('Mac') ? ['-XstartOnFirstThread'] : []
     }
     tasks.named('run') {
         // CTO_WORKDIR (tools/ios/screenshots.py): run on a copy of the assets and saves, with its own preferences

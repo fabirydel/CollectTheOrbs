@@ -40,6 +40,8 @@ public class DevHarness {
 	public DevHarness(File dir) {
 		this.dir = dir;
 		dir.mkdirs();
+		// so that a script can stop this game, and no other, if it hangs
+		try { Files.write(new File(dir, "pid").toPath(), Long.toString(ProcessHandle.current().pid()).getBytes()); } catch (Exception e) { }
 	}
 
 	public void install() {
