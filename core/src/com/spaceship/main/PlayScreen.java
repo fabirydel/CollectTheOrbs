@@ -2602,9 +2602,7 @@ public class PlayScreen implements Screen {
 		bgs2.draw(game.batch);
 		// twinkling star layers, dust and shooting stars over the picture; they keep drifting while it stands still
 		float bgScroll = state == PLAY ? backgroundSpeed(velocityBg) : 0f;
-		// planets, moons and comets, farther away than the stars
-		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, bgScroll, bgs1.getColor().a,
-				ship == null ? 0f : MathUtils.clamp(shipCenterX()/Gdx.graphics.getWidth()*2f - 1f, -1f, 1f));
+		// planets and moons drift by in front of the stars
 		starfield.setGalaxy(galaxySelected);
 		starfield.update(Gdx.graphics.getDeltaTime(), bgScroll);
 		starfield.warp = state == PLAY ? speedFx.backgroundBoost() : 0f;
@@ -2614,6 +2612,8 @@ public class PlayScreen implements Screen {
 		if(deathTime < 0.8f) strain = Math.max(strain, 1f - deathTime/0.8f);
 		com.spaceship.handlers.Bloom.fringe = strain;
 		starfield.draw(game.batch, bgs1.getColor().a);
+		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, bgScroll, bgs1.getColor().a,
+				ship == null ? 0f : MathUtils.clamp(shipCenterX()/Gdx.graphics.getWidth()*2f - 1f, -1f, 1f));
 		if(state == PLAY){
 			// move the separator: speed follows the orbs' speed, frame-rate independent
 			currentBgY -= bgScroll*Gdx.graphics.getDeltaTime();
