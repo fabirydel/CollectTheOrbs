@@ -3974,12 +3974,11 @@ public class MainMenuScreen implements Screen {
 		bgs[galaxySelected*2+1].setPosition(currentBgX - bgs[galaxySelected*2].getWidth(), 
 				currentBgY - bgs[galaxySelected*2].getHeight() - 2*bgs[galaxySelected*2+1].getHeight());
 		bgs[galaxySelected*2+1].draw(game.batch);
-		// twinkling star layers, dust and shooting stars over the picture, then the planets that drift by in front of them
+		// twinkling star layers, dust and shooting stars over the picture
 		Fx.init(game.assetManager);
 		starfield.setGalaxy(galaxySelected);
 		starfield.update(Gdx.graphics.getDeltaTime(), state != LAUNCH ? fy(80) : 0f);
 		starfield.draw(game.batch, bgs[galaxySelected*2].getColor().a);
-		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, 1f, bgs[galaxySelected*2].getColor().a);
 		if(TimeUtils.nanoTime() - lastTimeBg > 25000000 && state != LAUNCH){
 			// move the separator
 			currentBgY -= fy(2);

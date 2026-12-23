@@ -575,6 +575,7 @@ public class PlayScreen implements Screen {
 			director.reset();
 			speedFx.reset();
 			chargeSoundStarted = false;
+			com.spaceship.handlers.SkyBodies.clear();
 			velocityBg = 350;
 			velocityBall = 350;
 

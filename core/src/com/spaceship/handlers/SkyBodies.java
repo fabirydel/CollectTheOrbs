@@ -18,8 +18,7 @@ import com.badlogic.gdx.utils.IntArray;
  * them its light and the colour of their air, so that they belong to it. A shader wraps a map (its light and dark ground
  * and its heights) around a sphere, turns it and lights it. They are kept dim: the orbs stay the brightest things.
  *
- * Drawn after the star layers, so no star shines through a planet. The menu and the play screen share one sky, so a planet
- * does not vanish when a run starts.
+ * Drawn after the star layers, so no star shines through a planet. Only the play screen has them, not the menu.
  */
 public class SkyBodies {
 	/** master switch */
@@ -150,7 +149,7 @@ public class SkyBodies {
 	private final ShaderProgram shader, glow;
 	private final Body big = new Body();
 	private final IntArray deck = new IntArray();
-	private float nextBig = MathUtils.random(4f, 10f);
+	private float nextBig = MathUtils.random(2f, 5f);
 	private boolean left = MathUtils.randomBoolean();
 	private int last = -1;
 	private float film, pace = 1f;
@@ -199,7 +198,7 @@ public class SkyBodies {
 
 	/**
 	 * Move and draw everything, over the galaxy picture and the star layers, inside the batch.
-	 * @param pace how fast everything goes by: 1 in the menu and at the start of a run, then in step with the orbs, 0 when the ship is not flying
+	 * @param pace how fast everything goes by: 1 at the start of a run, then in step with the orbs, 0 when the ship is not flying
 	 * @param alpha fades with the picture
 	 */
 	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float pace, float alpha) {
@@ -219,6 +218,15 @@ public class SkyBodies {
 		}
 		if (alpha > 0.01f && sky.big.on)
 			sky.render(sb, galaxy >= 0 && galaxy < HAZE.length ? galaxy : 0, alpha);
+	}
+
+	/** a new run starts with an empty sky, and the first one comes soon */
+	public static void clear() {
+		if (sky == null)
+			return;
+		sky.big.on = false;
+		sky.nextBig = MathUtils.random(2f, 5f);
+		sky.pace = 1f;
 	}
 
 	private void update(float dt, float pace) {
