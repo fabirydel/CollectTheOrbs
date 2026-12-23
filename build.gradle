@@ -50,7 +50,10 @@ project(':desktop') {
         applicationDefaultJvmArgs = ['-XstartOnFirstThread']
     }
     tasks.named('run') {
-        workingDir = file('../android/assets')
+        // CTO_WORKDIR (tools/ios/screenshots.py): run on a copy of the assets and saves, with its own preferences
+        def copy = System.getenv('CTO_WORKDIR')
+        workingDir = copy ? file(copy) : file('../android/assets')
+        if (copy) systemProperty 'user.home', copy
         standardInput = System.in
     }
 }

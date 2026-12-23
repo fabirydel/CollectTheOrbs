@@ -19,7 +19,7 @@ import com.badlogic.gdx.graphics.PixmapIO;
 
 /**
  * Development-only test driver, enabled with the CTO_DEV_DIR environment variable. It reads
- * commands from CTO_DEV_DIR/cmd (tap X Y | drag X1 Y1 X2 Y2 | hold X Y FRAMES [SHOT] | tier N (jump to tier 0..7) | charge (start the speed-up now) | item (drop a power-up orb onto the ship) | god (keep the ship alive) | smooth (from now on every frame is 1/60 s of game time, however long it takes to draw: orb trails look right in big screenshots) | scroll X Y AMOUNT | wait MS | shot NAME | quit), replaces Gdx.input with a
+ * commands from CTO_DEV_DIR/cmd (tap X Y | drag X1 Y1 X2 Y2 | hold X Y FRAMES [SHOT] | tier N (jump to tier 0..7) | charge (start the speed-up now) | item (drop a power-up orb onto the ship) | god (keep the ship alive) | smooth (from now on every frame is 1/60 s of game time, however long it takes to draw, and "wait" counts game time too: big screenshots look as they do at full speed) | scroll X Y AMOUNT | wait MS | shot NAME | quit), replaces Gdx.input with a
  * proxy that reports scripted touches (the game polls Gdx.input), and saves screenshots of the
  * game's own framebuffer to CTO_DEV_DIR/NAME.png. It creates CTO_DEV_DIR/idle when the queue is empty.
  */
@@ -61,7 +61,7 @@ public class DevHarness {
 		});
 	}
 
-	/** call before the game draws a frame: in smooth mode the game sees 1/60 s frames, and orbs (spawned by the clock) slow down to match */
+	/** call before the game draws a frame: in smooth mode every frame is 1/60 s for the game, also for what goes by the clock (orbs, power-ups) */
 	public void beforeRender() {
 		if (!smooth) return;
 		if (realGraphics == null) {
@@ -76,7 +76,11 @@ public class DevHarness {
 			});
 		}
 		Gdx.graphics = smoothGraphics;
-		com.spaceship.main.PlayScreen.debugSpawnScale = Math.max(1f, realGraphics.getDeltaTime()*60f);
+		com.spaceship.main.PlayScreen.debugClock += 1000000000L/60;
+	}
+
+	private long millis() {
+		return smooth ? com.spaceship.main.PlayScreen.debugClock/1000000 : TimeUtils.nanoTime()/1000000;
 	}
 
 	public void afterRender() {
@@ -108,7 +112,7 @@ public class DevHarness {
 			}
 			return;
 		}
-		if (TimeUtils.millis() < waitUntil) return;
+		if (millis() < waitUntil) return;
 		if (queue.isEmpty()) {
 			readCommandFile();
 			if (queue.isEmpty()) {
@@ -150,13 +154,14 @@ public class DevHarness {
 		} else if (c[0].equals("god")) {
 			if (speedHook != null) speedHook.accept(-2);
 		} else if (c[0].equals("smooth")) {
+			if (!smooth) com.spaceship.main.PlayScreen.debugClock = TimeUtils.nanoTime();
 			smooth = true;
 		} else if (c[0].equals("item")) {
 			if (speedHook != null) speedHook.accept(-3);		// drop a power-up orb onto the ship
 		} else if (c[0].equals("charge")) {
 			if (speedHook != null) speedHook.accept(-1);
 		} else if (c[0].equals("wait")) {
-			waitUntil = TimeUtils.millis() + Long.parseLong(c[1]);
+			waitUntil = millis() + Long.parseLong(c[1]);
 		} else if (c[0].equals("shot")) {
 			pendingShot = c[1];
 		} else if (c[0].equals("quit")) {
