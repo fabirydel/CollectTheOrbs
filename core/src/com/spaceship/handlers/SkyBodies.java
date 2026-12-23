@@ -391,7 +391,7 @@ public class SkyBodies {
 	private float nextBig = MathUtils.random(2f, 5f);
 	private boolean left = MathUtils.randomBoolean();
 	private int last = -1;
-	private float film, clock, pace = 1f;
+	private float film, clock, pace, awake;
 	private long lastFrame = -1;
 
 	/** queue the maps (once, with the game's other pictures) */
@@ -459,10 +459,10 @@ public class SkyBodies {
 
 	/**
 	 * Move and draw everything, over the galaxy picture and the star layers, inside the batch.
-	 * @param pace how fast everything goes by: 1 at the start of a run, then in step with the orbs, 0 when the ship is not flying
+	 * @param scroll how fast the sky goes by, in screen heights per second, speed-ups included; 0 when the ship is not flying
 	 * @param alpha fades with the picture
 	 */
-	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float pace, float alpha) {
+	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float scroll, float alpha) {
 		if (!ENABLED)
 			return;
 		// see Fx.init: after a restart in the same process the old textures and shader are dead
@@ -472,7 +472,7 @@ public class SkyBodies {
 		long frame = Gdx.graphics.getFrameId();
 		if (frame != sky.lastFrame) {		// two screens can overlap for a moment
 			sky.lastFrame = frame;
-			sky.update(Math.min(Gdx.graphics.getDeltaTime(), 0.1f), pace);
+			sky.update(Math.min(Gdx.graphics.getDeltaTime(), 0.1f), scroll);
 		}
 		if (alpha > 0.01f && sky.big.on)
 			sky.render(sb, galaxy >= 0 && galaxy < HAZE.length ? galaxy : 0, alpha);
@@ -484,26 +484,29 @@ public class SkyBodies {
 			return;
 		sky.big.on = false;
 		sky.nextBig = MathUtils.random(2f, 5f);
-		sky.pace = 1f;
+		sky.pace = 0f;
+		sky.awake = 1f;
 	}
 
-	private void update(float dt, float pace) {
+	private void update(float dt, float scroll) {
 		film = (film + dt) % 10f;
-		this.pace += (pace - this.pace)*Math.min(1f, dt*3f);		// something this big does not jerk
-		clock += dt*Math.min(1f, this.pace);		// what shimmers and circles also rests when the ship does
-		move(big, dt, this.pace);
-		if (!big.on && (nextBig -= dt*Math.min(1f, this.pace)) <= 0f) {
+		// in step with the picture and the orbs without a delay, so that a speed-up hits them too; only coming to rest is softened
+		pace = scroll > 0f ? scroll : pace*Math.max(0f, 1f - dt*6f);
+		awake += ((scroll > 0f ? 1f : 0f) - awake)*Math.min(1f, dt*6f);
+		clock += dt*awake;		// what shimmers and circles also rests when the ship does
+		move(big, dt, pace, awake);
+		if (!big.on && (nextBig -= dt*awake) <= 0f) {
 			nextBig = MathUtils.random(8f, 20f);
 			spawnBig();
 		}
 	}
 
-	private static void move(Body b, float dt, float pace) {
+	private static void move(Body b, float dt, float pace, float awake) {
 		if (!b.on)
 			return;
 		b.y -= b.speed*pace*dt;
 		b.x += b.drift*pace*dt;
-		b.turn = (b.turn + b.spin*Math.min(1f, pace)*dt) % 1f;
+		b.turn = (b.turn + b.spin*awake*dt) % 1f;
 		if (b.y < -(b.kind == COMET ? 0.8f : b.up()))
 			b.on = false;
 	}
@@ -539,7 +542,7 @@ public class SkyBodies {
 		b.warm = MathUtils.random(-0.16f, 0.16f);
 		b.flip = MathUtils.randomBoolean();
 		b.drift = 0f;
-		b.speed = MathUtils.random(0.017f, 0.021f);		// screen heights per second: more than a minute from top to bottom at the slowest
+		b.speed = MathUtils.random(1.05f, 1.25f);		// times the pace of the sky
 		float shows = MathUtils.random(0.55f, 0.8f);
 		b.r = MathUtils.random(0.8f, 1.15f);
 		boolean gas = k == GIANT || k == EYES;
@@ -562,7 +565,7 @@ public class SkyBodies {
 				shows += 0.15f;
 			b.x = left ? shows - 0.8f*b.r : 1f - shows + 0.8f*b.r;
 			b.spin = MathUtils.random(0.004f, 0.007f)*(b.flip ? 1f : -1f);
-			b.speed = MathUtils.random(0.022f, 0.027f);
+			b.speed = MathUtils.random(1.35f, 1.65f);
 		}
 		if (k == STATION) {
 			b.r = MathUtils.random(1.0f, 1.25f);
@@ -597,8 +600,8 @@ public class SkyBodies {
 			b.r = MathUtils.random(1.5f, 2.3f);		// the length of its tail
 			b.x = left ? MathUtils.random(0.1f, 0.3f) : MathUtils.random(0.7f, 0.9f);
 			b.tilt = left ? MathUtils.random(52f, 66f) : MathUtils.random(114f, 128f);
-			b.speed = 0.028f;
-			b.drift = left ? -0.004f : 0.004f;
+			b.speed = 1.6f;
+			b.drift = left ? -0.23f : 0.23f;
 		}
 		// lit from the middle of the screen, so that the bright edge is the one that shows; mostly from behind, now and then from the side
 		float z = b.ring == 0f && MathUtils.randomBoolean(b.stone() ? 0.35f : 0.7f) ? MathUtils.random(-0.62f, -0.35f) : MathUtils.random(-0.08f, 0.08f), y = MathUtils.random(0.3f, 0.5f);
@@ -673,8 +676,8 @@ public class SkyBodies {
 		if (s.hasUniform("u_night"))
 			s.setUniformf("u_night", hz[0]*hz[0]*0.22f, hz[1]*hz[1]*0.22f, hz[2]*hz[2]*0.22f);
 		s.setUniformf("u_clock", clock);
-		// the sun of an eclipse comes out a little on one side, hides, and comes out on the other
-		float form = b.kind == ECLIPSE ? 0.085f*MathUtils.cos(clock*0.09f) : b.flat;
+		// the sun of an eclipse comes out a little on one side, hides halfway down the screen, and comes out on the other
+		float form = b.kind == ECLIPSE ? 0.085f*MathUtils.sin(MathUtils.clamp((b.y - 0.5f)*2.2f, -1.57f, 1.57f)) : b.flat;
 		s.setUniformf("u_form", MathUtils.cosDeg(b.tilt), MathUtils.sinDeg(b.tilt), form, b.kind == SPIRAL ? b.turn*MathUtils.PI2 : b.turn);
 		sb.setColor(b.expo, 1f, 1f, alpha);
 		sb.draw(b.kind == SPIRAL ? spiral : sun, x - r, y - r, 2f*r, 2f*r);
