@@ -2,7 +2,6 @@ package com.spaceship.main;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.GL20;
@@ -657,13 +656,13 @@ public class Splash implements Screen{
 
 	@Override
 	public void pause() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnPause();
 	}
 
 	@Override
 	public void resume() {
-		if(Gdx.app.getType().equals(ApplicationType.Android))
+		if(Main.isMobile())
 			game.getActionResolver().giftizOnResume();
 	}
 

@@ -25,8 +25,27 @@ public interface ActionResolver {
 	public boolean isGifitzAvailable();
 	
 	public void share(String str);
+	/** Link to the game's store page, added to the shared message. */
+	public default String storeUrl(){
+		return "https://play.google.com/store/apps/details?id=com.fabirydel.collecttheorbs";
+	}
 	
 	public int updateButtonImage();
+
+	/** Whether this build shows ads (and so offers to remove them). */
+	public default boolean hasAds(){
+		return true;
+	}
+
+	/** Whether the game offers an exit button (Apple does not want apps that close themselves). */
+	public default boolean canExit(){
+		return true;
+	}
+
+	/** Height at the top of the screen the menus must stay out of (the iPhone's Dynamic Island or notch). */
+	public default int getTopInset(){
+		return 0;
+	}
 
 	/** In-app purchase that removes the ads (Google Play Billing). */
 	public boolean isAdsRemoved();
