@@ -24,8 +24,6 @@ import com.badlogic.gdx.utils.IntArray;
 public class SkyBodies {
 	/** master switch */
 	public static boolean ENABLED = true;
-	/** for judging the looks on a phone: every kind comes by in turn, with short gaps. Off for a release. */
-	private static final boolean TOUR = true;
 
 	private static final int ROCK = 0, DUST = 1, ICE = 2, STORM = 3, GIANT = 4, HOLE = 5, COMET = 6;
 	/** maps drawn by tools/art/planets.py */
@@ -152,8 +150,9 @@ public class SkyBodies {
 	private final ShaderProgram shader, glow;
 	private final Body big = new Body();
 	private final IntArray deck = new IntArray();
-	private float nextBig = TOUR ? 2f : MathUtils.random(4f, 10f);
+	private float nextBig = MathUtils.random(4f, 10f);
 	private boolean left = MathUtils.randomBoolean();
+	private int last = -1;
 	private float film, pace = 1f;
 	private long lastFrame = -1;
 
@@ -227,7 +226,7 @@ public class SkyBodies {
 		this.pace += (pace - this.pace)*Math.min(1f, dt*3f);		// something this big does not jerk
 		move(big, dt, this.pace);
 		if (!big.on && (nextBig -= dt*Math.min(1f, this.pace)) <= 0f) {
-			nextBig = TOUR ? 2f : MathUtils.random(8f, 20f);
+			nextBig = MathUtils.random(8f, 20f);
 			spawnBig();
 		}
 	}
@@ -242,19 +241,17 @@ public class SkyBodies {
 			b.on = false;
 	}
 
-	/** the next kind: a shuffled deck, so nothing comes twice in a row, with a black hole in every other deck */
+	/** the next kind: a shuffled deck, never the same twice in a row, with a black hole in every other deck or so */
 	private int next() {
 		if (deck.size == 0) {
-			if (TOUR)
-				deck.addAll(ICE, DUST, COMET, GIANT, HOLE, ROCK, STORM);		// taken from the end
-			else {
-				deck.addAll(ROCK, DUST, ICE, STORM, GIANT, COMET);
-				deck.shuffle();
-				if (MathUtils.randomBoolean())
-					deck.insert(MathUtils.random(1, 5), HOLE);
-			}
+			deck.addAll(ROCK, DUST, ICE, STORM, GIANT, COMET);
+			deck.shuffle();
+			if (deck.peek() == last)
+				deck.swap(0, deck.size - 1);
+			if (MathUtils.randomBoolean())
+				deck.insert(MathUtils.random(1, 5), HOLE);
 		}
-		return deck.pop();
+		return last = deck.pop();
 	}
 
 	/** always larger than the screen is wide; shows: how far it reaches in from its side of the screen */

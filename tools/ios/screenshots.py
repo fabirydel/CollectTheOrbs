@@ -26,13 +26,14 @@ def shots(n, gap):
     return [c for i in range(1, n + 1) for c in ('shot %d' % i, 'wait %d' % gap)]
 
 
+# "sky KIND Y" brings up a planet, black hole or comet, so that every picture has one
 # name: (galaxy 0..9, ship 0..74, power-ups held, commands after the main menu shows)
 SCENES = {
-    'menu': (5, 25, None, ['shot menu', 'tap 109 494', 'wait 8000', 'shot ships']),
-    'galaxies': (8, 25, None, ['tap 163 595', 'wait 8000', 'shot galaxies']),
-    'blue': (7, 20, '2,4,9', PLAY + SMOOTH + shots(6, 450)),
-    'red': (5, 73, '3,4,9', PLAY + SMOOTH[:1] + ['tap 224 900'] + SMOOTH[1:] + shots(6, 450)),
-    'gold': (9, 46, '9,4,2', PLAY + SMOOTH + ['tap 224 680', 'wait 700'] + shots(6, 450)),
+    'menu': (5, 25, None, ['sky giant 0.8', 'wait 500', 'shot menu', 'tap 109 494', 'wait 8000', 'shot ships']),
+    'galaxies': (8, 25, None, ['tap 163 595', 'wait 8000', 'sky rock 0.3', 'wait 500', 'shot galaxies']),
+    'blue': (7, 20, '2,4,9', PLAY + SMOOTH + ['sky storm 0.66'] + shots(6, 450)),
+    'red': (5, 73, '3,4,9', PLAY + SMOOTH[:1] + ['tap 224 900'] + SMOOTH[1:] + ['sky hole 0.7'] + shots(6, 450)),
+    'gold': (9, 46, '9,4,2', PLAY + SMOOTH + ['tap 224 680', 'wait 700', 'sky ice 0.66'] + shots(6, 450)),
 }
 
 
