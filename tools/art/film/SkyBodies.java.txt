@@ -1,0 +1,196 @@
+package com.spaceship.handlers;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.assets.AssetManager;
+import com.badlogic.gdx.assets.loaders.TextureLoader.TextureParameter;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Texture.TextureFilter;
+import com.badlogic.gdx.graphics.Texture.TextureWrap;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.MathUtils;
+
+/** PROTOTYPE of the film look: only shows what debugShow puts up */
+public class SkyBodies {
+	public static boolean ENABLED = true;
+	private static final int ROCK = 0, DUST = 1, ICE = 2, STORM = 3, GIANT = 4;
+	private static final String[] MAPS = { "rock", "dust", "ice", "storm", "giant" };
+	/** per kind: dark ground, light ground, air, how rough, how soft the edge of the night is */
+	private static final float[][] LOOK = {
+			{ 0.030f, 0.028f, 0.026f, 0.36f, 0.335f, 0.305f, 0f, 0f, 0f, 1.5f, 0.04f },
+			{ 0.050f, 0.028f, 0.017f, 0.42f, 0.285f, 0.185f, 0.11f, 0.075f, 0.05f, 1.2f, 0.10f },
+			{ 0.050f, 0.062f, 0.075f, 0.50f, 0.525f, 0.54f, 0.09f, 0.115f, 0.14f, 1.4f, 0.10f },
+			{ 0.004f, 0.010f, 0.017f, 0.50f, 0.52f, 0.53f, 0.07f, 0.13f, 0.21f, 0.5f, 0.16f },
+			{ 0.075f, 0.050f, 0.032f, 0.46f, 0.385f, 0.285f, 0.05f, 0.04f, 0.028f, 0.0f, 0.22f } };
+
+	private static final String VERT = "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\n"
+			+ "uniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_uv;\n"
+			+ "void main(){ v_color = a_color; v_color.a = v_color.a*(255.0/254.0); v_uv = a_texCoord0; gl_Position = u_projTrans*a_position; }";
+	private static final String FRAG = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
+			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform sampler2D u_rings;\n"
+			+ "uniform vec4 u_shape;\n"		// half size of the drawn square in planet radii, turn (0..1), cos and sin of the axis' tilt
+			+ "uniform vec4 u_look;\n"		// width of a pixel in radii, roughness, softness of dusk, exposure
+			+ "uniform vec3 u_ring;\n"		// inner and outer radius (0 = no ring), how flat it looks
+			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_air;\nuniform vec3 u_night;\nuniform float u_time;\n"
+			+ "float band(float r){ float k = (r - u_ring.x)/(u_ring.y - u_ring.x); return k <= 0.0 || k >= 1.0 ? 0.0 : texture2D(u_rings, vec2(k, 0.5)).r; }\n"
+			+ "float grain(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453) - 0.5; }\n"
+			+ "void main(){\n"
+			+ " vec2 p = vec2(v_uv.x*2.0 - 1.0, 1.0 - v_uv.y*2.0)*u_shape.x;\n"
+			+ " float r = length(p);\n"
+			+ " float z = sqrt(max(1.0 - r*r, 0.0));\n"
+			+ " mat2 tilt = mat2(u_shape.z, -u_shape.w, u_shape.w, u_shape.z);\n"
+			+ " vec2 q = tilt*p;\n"
+			+ " vec3 m = vec3(q, z);\n"
+			+ " vec3 l = vec3(tilt*u_light.xy, u_light.z);\n"
+			+ " vec2 uv = vec2(atan(m.x, m.z + 0.0001)*0.1591549 + u_shape.y, 0.5 - asin(clamp(m.y, -1.0, 1.0))*0.3183099);\n"
+			+ " vec2 e = vec2(1.0/2048.0, 1.0/1024.0);\n"
+			+ " float t = texture2D(u_texture, uv).r;\n"
+			// the slope of the ground, from the heights around this point
+			+ " float gx = texture2D(u_texture, uv + vec2(e.x, 0.0)).g - texture2D(u_texture, uv - vec2(e.x, 0.0)).g;\n"
+			+ " float gy = texture2D(u_texture, uv - vec2(0.0, e.y)).g - texture2D(u_texture, uv + vec2(0.0, e.y)).g;\n"
+			+ " float c = max(sqrt(1.0 - m.y*m.y), 0.12);\n"
+			+ " vec3 east = vec3(m.z, 0.0, -m.x)/c;\n"
+			+ " vec3 north = cross(m, east);\n"
+			+ " vec3 n = normalize(m - u_look.y*6.0*(east*gx/c + north*gy));\n"
+			+ " float flat0 = dot(m, l);\n"
+			+ " float day = smoothstep(-u_look.z*0.5, u_look.z, flat0);\n"
+			+ " float sun = max(mix(dot(n, l), flat0*0.5 + 0.5*u_look.z, u_look.y > 0.0 ? 0.0 : 0.25), 0.0);\n"
+			+ " float shade = day*sun*(1.0 + 0.35*(1.0 - z));\n"
+			+ " float cosT = sqrt(max(1.0 - u_ring.z*u_ring.z, 0.0));\n"
+			+ " vec3 up = vec3(0.0, cosT, u_ring.z);\n"
+			+ " if(u_ring.y > 0.0){\n"
+			+ "  float s = -dot(m, up)/dot(l, up);\n"
+			+ "  if(s > 0.0) shade *= 1.0 - 0.9*band(length(m + l*s));\n }\n"
+			// light that comes low through the air turns warm
+			+ " vec3 dusk = mix(vec3(1.0), vec3(1.0, 0.62, 0.38), (1.0 - smoothstep(0.0, 0.35, flat0))*min(1.0, dot(u_air, vec3(3.0))));\n"
+			+ " vec3 col = mix(u_lo, u_hi, t*t*(1.6 - 0.6*t))*shade*dusk;\n"
+			+ " float rim = smoothstep(-0.30, 0.55, flat0);\n"
+			+ " col += u_air*rim*(0.22 + 2.6*pow(1.0 - z, 4.0));\n"
+			+ " col = col*u_look.w + u_night;\n"
+			+ " float edge = clamp((1.0 - r)/u_look.x + 0.5, 0.0, 1.0);\n"
+			// a thin shell of air that glows past the edge
+			+ " float out0 = max(r - 1.0, 0.0);\n"
+			+ " vec3 shell = u_air*(2.6*exp(-out0/0.007) + 0.16*exp(-out0/0.03))*smoothstep(-0.35, 0.6, dot(p/max(r, 0.001), u_light.xy)*0.9)*u_look.w;\n"
+			+ " shell *= 1.0 - smoothstep(1.10, 1.17, r);\n"
+			+ " float a = edge;\n vec3 pre = col*edge + shell*(1.0 - edge);\n"
+			+ " if(u_ring.y > 0.0){\n"
+			+ "  vec2 g = vec2(q.x, q.y/u_ring.z);\n"
+			+ "  float d = band(length(g));\n"
+			+ "  vec3 at = vec3(q.x, q.y, -g.y*cosT);\n"
+			+ "  float back = dot(at, l);\n"
+			+ "  float dark = back < 0.0 ? smoothstep(0.96, 1.02, length(at - l*back)) : 1.0;\n"
+			+ "  vec3 rc = (vec3(0.42, 0.36, 0.285)*(0.25 + 0.75*d)*(0.16 + 0.6*abs(dot(l, up)))*dark)*u_look.w + u_night*0.6;\n"
+			+ "  d *= 0.92;\n"
+			+ "  if(q.y < 0.0){ pre = rc*d + pre*(1.0 - d); a = d + a*(1.0 - d); }\n"
+			+ "  else { pre = pre + rc*d*(1.0 - a); a = a + d*(1.0 - a); }\n }\n"
+			// film: a shoulder for the bright parts, then grain
+			+ " vec3 film = pow(1.0 - exp(-pre*1.25), vec3(0.4545));\n"
+			+ " float lum = dot(film, vec3(0.333));\n"
+			+ " film += grain(gl_FragCoord.xy + u_time)*0.04*smoothstep(0.02, 0.25, lum);\n"
+			+ " gl_FragColor = vec4(film*v_color.a, a*v_color.a);\n}";
+
+	private static class Body { int kind; float x, y, r, turn, tilt, ring, flat, lx, ly, lz, expo; }
+
+	private static SkyBodies sky;
+	private static AssetManager owner;
+	private final Texture[] maps = new Texture[MAPS.length];
+	private final Texture rings, hole;
+	private final ShaderProgram shader;
+	private final com.badlogic.gdx.utils.Array<Body> bodies = new com.badlogic.gdx.utils.Array<Body>();
+	private float t;
+
+	public static void load(AssetManager am) {
+		TextureParameter p = new TextureParameter();
+		p.genMipMaps = true;
+		p.minFilter = TextureFilter.MipMapLinearLinear;
+		p.magFilter = TextureFilter.Linear;
+		p.wrapU = TextureWrap.Repeat;
+		for (String m : MAPS)
+			am.load("res/sky/" + m + ".jpg", Texture.class, p);
+		TextureParameter q = new TextureParameter();
+		q.genMipMaps = true;
+		q.minFilter = TextureFilter.MipMapLinearLinear;
+		q.magFilter = TextureFilter.Linear;
+		am.load("res/sky/ring.png", Texture.class, q);
+		am.load("res/sky/hole.png", Texture.class, q);
+	}
+
+	private SkyBodies(AssetManager am) {
+		for (int i = 0; i < MAPS.length; i++)
+			maps[i] = am.get("res/sky/" + MAPS[i] + ".jpg", Texture.class);
+		rings = am.get("res/sky/ring.png", Texture.class);
+		hole = am.get("res/sky/hole.png", Texture.class);
+		shader = new ShaderProgram(VERT, FRAG);
+		if (!shader.isCompiled())
+			throw new RuntimeException(shader.getLog());
+	}
+
+	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float scroll, float alpha, float shipX) {
+		if (sky == null || owner != am) {
+			owner = am;
+			sky = new SkyBodies(am);
+		}
+		sky.render(sb, galaxy, alpha);
+	}
+
+	private static final float[][] HAZE = {
+			{ 0.05f, 0.06f, 0.10f }, { 0.20f, 0.11f, 0.02f }, { 0.17f, 0.03f, 0.11f }, { 0.16f, 0.04f, 0.02f }, { 0.02f, 0.14f, 0.15f },
+			{ 0.12f, 0.03f, 0.25f }, { 0.03f, 0.12f, 0.24f }, { 0.14f, 0.07f, 0.20f }, { 0.04f, 0.07f, 0.22f }, { 0.04f, 0.15f, 0.12f } };
+
+	private void render(SpriteBatch sb, int galaxy, float alpha) {
+		float w = Gdx.graphics.getWidth(), h = Gdx.graphics.getHeight(), dt = Math.min(0.1f, Gdx.graphics.getDeltaTime());
+		t = (t + dt) % 10f;
+		sb.flush();
+		int src = sb.getBlendSrcFunc(), dst = sb.getBlendDstFunc();
+		sb.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+		for (Body b : bodies) {
+			b.y -= 0.02f*dt;
+			b.turn = (b.turn + 0.004f*dt) % 1f;
+			float x = b.x*w, y = b.y*h, r = b.r*w;
+			if (b.kind < 0) {
+				float e = b.expo*alpha;
+				sb.setColor(e, e, e, alpha);
+				sb.draw(hole, x - r, y - r, r, r, 2*r, 2*r, 1f, 1f, b.tilt, 0, 0, hole.getWidth(), hole.getHeight(), false, false);
+				continue;
+			}
+			float[] k = LOOK[b.kind], hz = HAZE[galaxy];
+			float ext = b.ring > 0f ? b.ring + 0.02f : 1.2f, s = r*ext;
+			sb.setShader(shader);
+			rings.bind(1);
+			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+			shader.setUniformi("u_rings", 1);
+			shader.setUniformf("u_shape", ext, b.turn, MathUtils.cosDeg(b.tilt), MathUtils.sinDeg(b.tilt));
+			shader.setUniformf("u_look", 2f/r, k[9], k[10], b.expo);
+			shader.setUniformf("u_ring", b.ring > 0f ? 1.24f : 0f, b.ring, b.ring > 0f ? b.flat : 0.3f);
+			float n = 1f/(float) Math.sqrt(b.lx*b.lx + b.ly*b.ly + b.lz*b.lz);
+			shader.setUniformf("u_light", b.lx*n, b.ly*n, b.lz*n);
+			shader.setUniformf("u_lo", k[0], k[1], k[2]);
+			shader.setUniformf("u_hi", k[3], k[4], k[5]);
+			shader.setUniformf("u_air", k[6], k[7], k[8]);
+			shader.setUniformf("u_night", hz[0]*hz[0]*0.22f, hz[1]*hz[1]*0.22f, hz[2]*hz[2]*0.22f);
+			shader.setUniformf("u_time", (float) Math.floor(t*12f)*1.7f);
+			sb.setColor(1f, 1f, 1f, alpha);
+			sb.draw(maps[b.kind], x - s, y - s, 2f*s, 2f*s);
+			sb.setShader(null);
+		}
+		sb.flush();
+		sb.setBlendFunction(src, dst);
+		sb.setColor(1f, 1f, 1f, 1f);
+	}
+
+	/** "kind,radius,x,y,lx,ly,lz,exposure,tilt,turn,ring,flat" for each body, separated by / */
+	public static void debugShow(String spec) {
+		sky.bodies.clear();
+		for (String one : spec.split("/")) {
+			String[] a = one.split(",");
+			float[] v = new float[11];
+			for (int i = 1; i < a.length; i++)
+				v[i - 1] = Float.parseFloat(a[i]);
+			Body b = new Body();
+			b.kind = java.util.Arrays.asList(MAPS).indexOf(a[0]);
+			b.r = v[0]; b.x = v[1]; b.y = v[2]; b.lx = v[3]; b.ly = v[4]; b.lz = v[5]; b.expo = v[6]; b.tilt = v[7]; b.turn = v[8]; b.ring = v[9]; b.flat = v[10];
+			sky.bodies.add(b);
+		}
+	}
+}
