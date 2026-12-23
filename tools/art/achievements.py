@@ -205,10 +205,10 @@ def ios():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'achievements.csv'), 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
-        w.writerow(['id', 'points', 'image', 'name_en', 'before_en', 'earned_en', 'name_es', 'before_es', 'earned_es'])
+        w.writerow(['reference_name', 'id', 'points', 'image', 'name_en', 'before_en', 'earned_en', 'name_es', 'before_es', 'earned_es'])
         for key, group, n, color, name, desc, pts in ACH:
             icon(group, n, color, 2).save(os.path.join(out, key + '.jpg'), quality=92, dpi=(72, 72))
-            w.writerow([key, pts, key + '.jpg', name, desc, earned(desc)] + list(ES[key]))
+            w.writerow([name, key, pts, key + '.jpg', name, desc, earned(desc)] + list(ES[key]))
     print(len(ACH), 'achievements,', sum(a[6] for a in ACH), 'points')
 
 

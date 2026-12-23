@@ -1,27 +1,27 @@
-id,points,image,name_en,before_en,earned_en,name_es,before_es,earned_es
-score_25,10,score_25.jpg,First Glow,Collect 25 orbs of each color in a single game.,You collected 25 orbs of each color in a single game.,Primer brillo,Recoge 25 orbes de cada color en una sola partida.,Recogiste 25 orbes de cada color en una sola partida.
-score_50,15,score_50.jpg,Rising Star,Collect 50 orbs of each color in a single game.,You collected 50 orbs of each color in a single game.,Estrella naciente,Recoge 50 orbes de cada color en una sola partida.,Recogiste 50 orbes de cada color en una sola partida.
-score_75,20,score_75.jpg,Orb Hunter,Collect 75 orbs of each color in a single game.,You collected 75 orbs of each color in a single game.,Cazador de orbes,Recoge 75 orbes de cada color en una sola partida.,Recogiste 75 orbes de cada color en una sola partida.
-score_100,30,score_100.jpg,Century,Collect 100 orbs of each color in a single game.,You collected 100 orbs of each color in a single game.,Centenar,Recoge 100 orbes de cada color en una sola partida.,Recogiste 100 orbes de cada color en una sola partida.
-score_200,45,score_200.jpg,Orb Master,Collect 200 orbs of each color in a single game.,You collected 200 orbs of each color in a single game.,Maestro de los orbes,Recoge 200 orbes de cada color en una sola partida.,Recogiste 200 orbes de cada color en una sola partida.
-score_300,60,score_300.jpg,Orb Legend,Collect 300 orbs of each color in a single game.,You collected 300 orbs of each color in a single game.,Leyenda de los orbes,Recoge 300 orbes de cada color en una sola partida.,Recogiste 300 orbes de cada color en una sola partida.
-ships_1,5,ships_1.jpg,Hangar Door,Unlock your first extra ship.,You unlocked your first extra ship.,Puerta del hangar,Desbloquea tu primera nave extra.,Desbloqueaste tu primera nave extra.
-ships_5,10,ships_5.jpg,Small Squadron,Unlock 5 ships.,You unlocked 5 ships.,Pequeño escuadrón,Desbloquea 5 naves.,Desbloqueaste 5 naves.
-ships_10,15,ships_10.jpg,Fleet Captain,Unlock 10 ships.,You unlocked 10 ships.,Capitán de flota,Desbloquea 10 naves.,Desbloqueaste 10 naves.
-ships_25,25,ships_25.jpg,Admiral,Unlock 25 ships.,You unlocked 25 ships.,Almirante,Desbloquea 25 naves.,Desbloqueaste 25 naves.
-ships_50,40,ships_50.jpg,Armada,Unlock 50 ships.,You unlocked 50 ships.,Armada,Desbloquea 50 naves.,Desbloqueaste 50 naves.
-ships_74,60,ships_74.jpg,Complete Fleet,Unlock 74 ships.,You unlocked 74 ships.,Flota completa,Desbloquea 74 naves.,Desbloqueaste 74 naves.
-galaxies_1,15,galaxies_1.jpg,Stargazer,Unlock your first extra galaxy.,You unlocked your first extra galaxy.,Observador de estrellas,Desbloquea tu primera galaxia extra.,Desbloqueaste tu primera galaxia extra.
-galaxies_5,30,galaxies_5.jpg,Voyager,Unlock 5 galaxies.,You unlocked 5 galaxies.,Viajero,Desbloquea 5 galaxias.,Desbloqueaste 5 galaxias.
-galaxies_9,50,galaxies_9.jpg,Galaxy Hopper,Unlock 9 galaxies.,You unlocked 9 galaxies.,Saltador de galaxias,Desbloquea 9 galaxias.,Desbloqueaste 9 galaxias.
-games_1,5,games_1.jpg,Lift Off,Play your first game.,You played your first game.,Despegue,Juega tu primera partida.,Jugaste tu primera partida.
-games_10,10,games_10.jpg,Getting Hooked,Play 10 games.,You played 10 games.,Enganchado,Juega 10 partidas.,Jugaste 10 partidas.
-games_25,15,games_25.jpg,Regular,Play 25 games.,You played 25 games.,Habitual,Juega 25 partidas.,Jugaste 25 partidas.
-games_50,25,games_50.jpg,Dedicated Pilot,Play 50 games.,You played 50 games.,Piloto dedicado,Juega 50 partidas.,Jugaste 50 partidas.
-games_100,40,games_100.jpg,Veteran,Play 100 games.,You played 100 games.,Veterano,Juega 100 partidas.,Jugaste 100 partidas.
-games_500,60,games_500.jpg,Orbital Lifer,Play 500 games.,You played 500 games.,Toda una vida en órbita,Juega 500 partidas.,Jugaste 500 partidas.
-upgrades_1,10,upgrades_1.jpg,Tinkerer,Buy your first upgrade.,You bought your first upgrade.,Aprendiz,Compra tu primera mejora.,Compraste tu primera mejora.
-upgrades_5,20,upgrades_5.jpg,Mechanic,Buy 5 upgrades.,You bought 5 upgrades.,Mecánico,Compra 5 mejoras.,Compraste 5 mejoras.
-upgrades_10,40,upgrades_10.jpg,Engineer,Buy 10 upgrades.,You bought 10 upgrades.,Ingeniero,Compra 10 mejoras.,Compraste 10 mejoras.
-upgrades_18,60,upgrades_18.jpg,Fully Upgraded,Buy 18 upgrades.,You bought 18 upgrades.,Todo mejorado,Compra 18 mejoras.,Compraste 18 mejoras.
-platinum,100,platinum.jpg,Platinum,Unlock all the other achievements.,You unlocked all the other achievements.,Platino,Desbloquea todos los demás logros.,Desbloqueaste todos los demás logros.
+reference_name,id,points,image,name_en,before_en,earned_en,name_es,before_es,earned_es
+First Glow,score_25,10,score_25.jpg,First Glow,Collect 25 orbs of each color in a single game.,You collected 25 orbs of each color in a single game.,Primer brillo,Recoge 25 orbes de cada color en una sola partida.,Recogiste 25 orbes de cada color en una sola partida.
+Rising Star,score_50,15,score_50.jpg,Rising Star,Collect 50 orbs of each color in a single game.,You collected 50 orbs of each color in a single game.,Estrella naciente,Recoge 50 orbes de cada color en una sola partida.,Recogiste 50 orbes de cada color en una sola partida.
+Orb Hunter,score_75,20,score_75.jpg,Orb Hunter,Collect 75 orbs of each color in a single game.,You collected 75 orbs of each color in a single game.,Cazador de orbes,Recoge 75 orbes de cada color en una sola partida.,Recogiste 75 orbes de cada color en una sola partida.
+Century,score_100,30,score_100.jpg,Century,Collect 100 orbs of each color in a single game.,You collected 100 orbs of each color in a single game.,Centenar,Recoge 100 orbes de cada color en una sola partida.,Recogiste 100 orbes de cada color en una sola partida.
+Orb Master,score_200,45,score_200.jpg,Orb Master,Collect 200 orbs of each color in a single game.,You collected 200 orbs of each color in a single game.,Maestro de los orbes,Recoge 200 orbes de cada color en una sola partida.,Recogiste 200 orbes de cada color en una sola partida.
+Orb Legend,score_300,60,score_300.jpg,Orb Legend,Collect 300 orbs of each color in a single game.,You collected 300 orbs of each color in a single game.,Leyenda de los orbes,Recoge 300 orbes de cada color en una sola partida.,Recogiste 300 orbes de cada color en una sola partida.
+Hangar Door,ships_1,5,ships_1.jpg,Hangar Door,Unlock your first extra ship.,You unlocked your first extra ship.,Puerta del hangar,Desbloquea tu primera nave extra.,Desbloqueaste tu primera nave extra.
+Small Squadron,ships_5,10,ships_5.jpg,Small Squadron,Unlock 5 ships.,You unlocked 5 ships.,Pequeño escuadrón,Desbloquea 5 naves.,Desbloqueaste 5 naves.
+Fleet Captain,ships_10,15,ships_10.jpg,Fleet Captain,Unlock 10 ships.,You unlocked 10 ships.,Capitán de flota,Desbloquea 10 naves.,Desbloqueaste 10 naves.
+Admiral,ships_25,25,ships_25.jpg,Admiral,Unlock 25 ships.,You unlocked 25 ships.,Almirante,Desbloquea 25 naves.,Desbloqueaste 25 naves.
+Armada,ships_50,40,ships_50.jpg,Armada,Unlock 50 ships.,You unlocked 50 ships.,Armada,Desbloquea 50 naves.,Desbloqueaste 50 naves.
+Complete Fleet,ships_74,60,ships_74.jpg,Complete Fleet,Unlock 74 ships.,You unlocked 74 ships.,Flota completa,Desbloquea 74 naves.,Desbloqueaste 74 naves.
+Stargazer,galaxies_1,15,galaxies_1.jpg,Stargazer,Unlock your first extra galaxy.,You unlocked your first extra galaxy.,Observador de estrellas,Desbloquea tu primera galaxia extra.,Desbloqueaste tu primera galaxia extra.
+Voyager,galaxies_5,30,galaxies_5.jpg,Voyager,Unlock 5 galaxies.,You unlocked 5 galaxies.,Viajero,Desbloquea 5 galaxias.,Desbloqueaste 5 galaxias.
+Galaxy Hopper,galaxies_9,50,galaxies_9.jpg,Galaxy Hopper,Unlock 9 galaxies.,You unlocked 9 galaxies.,Saltador de galaxias,Desbloquea 9 galaxias.,Desbloqueaste 9 galaxias.
+Lift Off,games_1,5,games_1.jpg,Lift Off,Play your first game.,You played your first game.,Despegue,Juega tu primera partida.,Jugaste tu primera partida.
+Getting Hooked,games_10,10,games_10.jpg,Getting Hooked,Play 10 games.,You played 10 games.,Enganchado,Juega 10 partidas.,Jugaste 10 partidas.
+Regular,games_25,15,games_25.jpg,Regular,Play 25 games.,You played 25 games.,Habitual,Juega 25 partidas.,Jugaste 25 partidas.
+Dedicated Pilot,games_50,25,games_50.jpg,Dedicated Pilot,Play 50 games.,You played 50 games.,Piloto dedicado,Juega 50 partidas.,Jugaste 50 partidas.
+Veteran,games_100,40,games_100.jpg,Veteran,Play 100 games.,You played 100 games.,Veterano,Juega 100 partidas.,Jugaste 100 partidas.
+Orbital Lifer,games_500,60,games_500.jpg,Orbital Lifer,Play 500 games.,You played 500 games.,Toda una vida en órbita,Juega 500 partidas.,Jugaste 500 partidas.
+Tinkerer,upgrades_1,10,upgrades_1.jpg,Tinkerer,Buy your first upgrade.,You bought your first upgrade.,Aprendiz,Compra tu primera mejora.,Compraste tu primera mejora.
+Mechanic,upgrades_5,20,upgrades_5.jpg,Mechanic,Buy 5 upgrades.,You bought 5 upgrades.,Mecánico,Compra 5 mejoras.,Compraste 5 mejoras.
+Engineer,upgrades_10,40,upgrades_10.jpg,Engineer,Buy 10 upgrades.,You bought 10 upgrades.,Ingeniero,Compra 10 mejoras.,Compraste 10 mejoras.
+Fully Upgraded,upgrades_18,60,upgrades_18.jpg,Fully Upgraded,Buy 18 upgrades.,You bought 18 upgrades.,Todo mejorado,Compra 18 mejoras.,Compraste 18 mejoras.
+Platinum,platinum,100,platinum.jpg,Platinum,Unlock all the other achievements.,You unlocked all the other achievements.,Platino,Desbloquea todos los demás logros.,Desbloqueaste todos los demás logros.
