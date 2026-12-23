@@ -34,11 +34,10 @@ Needs the Apple account:
 - [ ] Register the bundle id `com.fabirydel.collecttheorbs` with the Game Center capability
 - [ ] Create the app record in App Store Connect
 - [ ] Provisioning profiles: development and App Store
-- [ ] Game Center: leaderboard `high_score` and the achievements named in `GameCenter.java`, plus `platinum`
-- [ ] App Privacy answers, age rating, category, price, support and privacy policy links
+- [ ] Game Center: leaderboard `high_score` and the achievements, from `store/ios/listing.md` and `store/ios/achievements/`
+- [ ] Paste the listing and answers from `store/ios/listing.md`: App Privacy, age rating, category, price, support and privacy policy links
 
 In the project:
-- [ ] The privacy policy (`docs/index.html`) only talks about Google: add Apple and Game Center
 - [ ] App Store link in the shared message (`IOSLauncher.storeUrl`) once the app has a page
 - [ ] iPhone screenshots
 - [ ] Licence check of the galaxy and background art
