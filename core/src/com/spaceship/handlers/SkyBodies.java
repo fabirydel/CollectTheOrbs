@@ -120,9 +120,9 @@ public class SkyBodies {
 			// a thunderstorm on the night side, now and then
 			+ " if(u_storm > 0.0){\n"
 			+ "  float k = floor(u_clock*0.9), h = hash(vec2(k, 3.0)), s = fract(u_clock*0.9);\n"
-			+ "  vec2 at = vec2(hash(vec2(k, 5.0)) - 0.5, hash(vec2(k, 8.0)) - 0.5)*1.5;\n"
-			+ "  float bolt = step(0.4, h)*exp(-s*7.0)*(0.6 + 0.4*sin(s*70.0))*exp(-dot(p - at, p - at)*60.0);\n"
-			+ "  col += (u_air + 0.06)*bolt*(1.0 - day)*(0.3 + 5.0*t)*u_storm;\n }\n"
+			+ "  vec2 at = vec2(hash(vec2(k, 5.0)) - 0.5, hash(vec2(k, 8.0)) - 0.5)*vec2(0.7, 1.3) + vec2(sign(u_light.x)*0.45, 0.0);\n"
+			+ "  float bolt = step(0.4, h)*exp(-s*5.0)*(0.6 + 0.4*sin(s*70.0))*exp(-dot(p - at, p - at)*60.0);\n"
+			+ "  col += (u_air + 0.06)*bolt*(1.0 - 0.5*day)*(4.0 + 30.0*t)*u_storm;\n }\n"
 			+ " col = col*u_look.w + u_night;\n"
 			+ " float edge = clamp((1.0 - r)/u_look.x + 0.5, 0.0, 1.0);\n"
 			// a thin shell of air that glows past the edge
