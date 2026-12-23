@@ -248,50 +248,6 @@ def ring():
     Image.fromarray((v * 255).astype(np.uint8)).convert('RGB').save(os.path.join(OUT, 'ring.png'))
 
 
-def asteroid(name, seed, shape, lumps):
-    """a mountain that flies: its outline and which way every piece of it faces (red, green), its hollows (blue)"""
-    r = np.random.default_rng(seed)
-    n = 1024
-    x, y = [a.astype(F) for a in np.meshgrid((np.arange(n) + .5) / n * 2 - 1, 1 - (np.arange(n) + .5) / n * 2)]
-    ground = 1 + lumps * norm(noise(r, P, .9) + .5 * noise(r, P, 1.8)) * .8 + .035 * fbm(r, P, 3, 8, .55) - .05 * np.abs(fbm(r, P, 1.6, 4))
-    tone = np.zeros((H, W), F)
-    dents = np.zeros((H, W), F)
-    craters(r, 330, .02, .4, dents, tone)
-    ground = ground + .5 * gaussian_filter(dents, 1.5)
-    ground = ground / np.sqrt(((P / np.array(shape, F)[:, None, None]) ** 2).sum(0))
-    ground = np.pad(ground, ((0, 0), (0, 1)), mode='wrap')
-    alive, far = np.arange(n * n), np.full(n * n, np.nan, F)
-    before = np.full(n * n, -1, F)
-    X, Y, step = x.ravel(), y.ravel(), .012
-    for z in np.arange(1.3, -1.3, -step):                        # look straight in, layer by layer, until the ground is reached
-        px, py = X[alive], Y[alive]
-        l = np.sqrt(px * px + py * py + z * z) + 1e-6
-        u = np.arctan2(px, z) / (2 * np.pi) % 1 * W
-        v = (.5 - np.arcsin(py / l) / np.pi) * H - .5
-        over = map_coordinates(ground, [np.clip(v, 0, H - 1), u], order=1, prefilter=False) * .74 - l
-        hit = over > 0
-        far[alive[hit]] = z + step * over[hit] / (over[hit] - before[hit] + 1e-6)
-        alive, before = alive[~hit], over[~hit]
-    z = far.reshape(n, n)
-    a = np.isfinite(z)
-    idx = distance_transform_edt(~a, return_distances=False, return_indices=True)
-    z = z[tuple(idx)]
-    z = gaussian_filter(z, 1.1)
-    gx, gy = np.gradient(z, axis=1) * n / 2, -np.gradient(z, axis=0) * n / 2
-    l = np.sqrt(gx ** 2 + gy ** 2 + 1)
-    hollow = np.clip(.5 + (z - gaussian_filter(z, 26)) * 7, 0, 1)
-    out = np.dstack([-gx / l * .5 + .5, -gy / l * .5 + .5, hollow, np.clip(gaussian_filter(a.astype(F), .8) * 1.4 - .2, 0, 1)])
-    Image.fromarray((out * 255 + .5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
-
-
-def boulder():
-    asteroid('boulder', 5, (1.12, .86, .9), .16)
-
-
-def shard():
-    asteroid('shard', 12, (1.28, .62, .66), .20)
-
-
 def sun():
     """the skin of a star: bright cells between dark lanes, a few dark spots; green = the great dark threads on it"""
     r = np.random.default_rng(131)
@@ -301,115 +257,6 @@ def sun():
     spots = ss(1.7, 2.5, fbm(r, P, 3.2, 5, .5)) * (1 - ss(.6, .95, np.abs(lat)))
     thread = ridged(r, warp(r, P, 2, .2), 2.4, 8)
     return np.clip(.46 + .16 * v + .10 * wide, 0, 1) * (1 - .85 * spots), thread, .17
-
-
-def spiral():
-    """another galaxy seen from right above: light, and (as cover) the hot young knots in its arms"""
-    r = np.random.default_rng(142)
-    n = 1024
-    x, y = [a.astype(F) for a in np.meshgrid((np.arange(n) + .5) / n * 2 - 1, 1 - (np.arange(n) + .5) / n * 2)]
-    p = np.stack([x, y, np.zeros_like(x)])
-    w = p + .035 * np.stack([fbm(r, p, 2.5, 6) for _ in range(3)])
-    d, a = np.hypot(w[0], w[1]) + 1e-4, np.arctan2(w[1], w[0])
-    wind = 4.6 * np.log(d + .03)
-    arm = lambda m, off, sharp: np.exp(sharp * (np.cos(m * a - wind * m / 2 + off) - 1))
-    arms = arm(2, 0, 2.2) + .5 * arm(4, 1.1, 2.5) * ss(.2, .5, d)
-    lane = arm(2, .85, 7) + .5 * arm(4, 2.2, 6)
-    cloud = fbm(r, w * np.array([1, 1, 1], F)[:, None, None], 5, 8, .68)
-    disc = np.exp(-d * 3.1) * (1 - ss(.62, .97, np.hypot(x, y) + .04 * cloud))
-    light = disc * (.22 + 1.15 * arms * np.clip(.75 + .38 * cloud, .1, 2)) * (1 - .75 * np.clip(lane * (.7 + .4 * cloud), 0, 1) * ss(.05, .16, d))
-    light += .9 * np.exp(-(d / .075) ** 1.1) + .25 * np.exp(-d / .11)
-    knots = np.zeros((n, n), F)
-    at = r.random((60000, 2)) * n
-    i, k = at[:, 0].astype(int), at[:, 1].astype(int)
-    keep = r.random(len(i)) < np.clip(arms[i, k] ** 2 * disc[i, k] * 2.2, 0, 1)
-    knots[i[keep], k[keep]] = r.random(keep.sum()) ** 5
-    knots = np.clip(gaussian_filter(knots, .8) * 5 + gaussian_filter(knots, 3) * 16, 0, 1)
-    stars = gaussian_filter((r.random((n, n)) < .10 * disc) * r.random((n, n)) ** 4, .6) * 1.6
-    light = 1 - np.exp(-1.5 * (light + stars))
-    Image.fromarray((np.dstack([np.clip(light, 0, 1), knots]) * 255).astype(np.uint8), 'LA').save(os.path.join(OUT, 'spiral.png'), optimize=True)
-
-
-def station():
-    """a derelict station: a broken wheel around a long hub, with torn solar wings. Same kind of picture as an asteroid"""
-    n = 2048
-    r = np.random.default_rng(153)
-    turn = lambda ax, t: np.array({0: [[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]], 1: [[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]]}[ax], F)
-    M = (turn(0, .95) @ turn(1, .55)).T.astype(F)                # from the picture to the station, whose axis is z
-
-    def box(x, y, z, a, b, c, e=.004):
-        qx, qy, qz = np.abs(x) - a, np.abs(y) - b, np.abs(z) - c
-        return np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2 + np.maximum(qz, 0) ** 2) + np.minimum(np.maximum(qx, np.maximum(qy, qz)), 0) - e
-
-    def fold(a, m):
-        s = 2 * np.pi / m
-        return (a + s / 2) % s - s / 2, np.floor((a + s / 2) / s) % m
-
-    def body(p):
-        x, y, z = M @ p
-        d, a = np.hypot(x, y), np.arctan2(y, x)
-        gone = np.minimum(np.abs((a - 1.9 + np.pi) % (2 * np.pi) - np.pi) - .42, .5) * .62       # the piece of the wheel that is missing
-        wheel = np.hypot(np.maximum(np.abs(d - .62) - .022, 0), np.maximum(np.abs(z) - .02, 0)) - .012
-        b, i = fold(a, 18)
-        big = np.where(i % 3 == 0, .058, .042)
-        mod = box(d * np.cos(b) - .62, d * np.sin(b), z, .046, big, .052)
-        c, i = fold(a, 72)
-        ribs = box(d * np.cos(c) - .62, d * np.sin(c), z, .053, .006, .058, .002)
-        out = np.maximum(np.minimum(np.minimum(wheel, mod), ribs), -gone)
-        s, i = fold(a - .3, 4)
-        sx, sy = d * np.cos(s), d * np.sin(s)
-        reach = np.where(i == 1, .17, .30)
-        rail = box(sx - reach, np.abs(sy) - .016, np.abs(z) - .016, reach, .0035, .0035, .001)
-        step = (sx % .045) - .0225
-        rung = np.maximum(box(step, sy, z, .003, .018, .018, .001), sx - 2 * reach)
-        out = np.minimum(out, np.minimum(rail, rung))
-        hub = np.maximum(d - np.where(np.abs(z) < .10, .105, np.where(z > 0, .062, .075)), np.abs(z - .02) - .34) * .8
-        rings = np.maximum(np.abs(d - .088) - .008, np.abs(((z + .4) % .085) - .0425) - .008)
-        rings = np.maximum(rings, np.abs(z - .02) - .33)
-        dock = np.maximum(d - .038, np.abs(z - .44) - .10)
-        mast = np.maximum(np.maximum(np.abs(x), np.abs(y)) - .011, np.abs(z + .60) - .28)
-        out = np.minimum(np.minimum(np.minimum(out, hub), np.minimum(rings, dock)), mast)
-        for side, wz, l, bend in ((1, -.55, .36, .10), (-1, -.55, .22, -.35), (1, -.78, .27, -.12), (-1, -.78, .36, .06)):       # wings, some of them short and bent
-            u = side * x
-            v = z - wz
-            h = y - bend * np.maximum(u - .05, 0)
-            wing = box(u - .05 - l, h, v, l, .0025, .078, .001)
-            frame = np.maximum(box((u % .072) - .036, h, v, .0025, .006, .082, .001), np.maximum(u - .05 - 2 * l, -u))
-            lost = np.sin(np.floor(u / .072) * 12.99 + np.floor(v / .04) * 78.23 + side * 3 + wz * 9) * 43758.5 % 1 < np.where(u > 1.3 * l, .5, .10)      # panels that have come off
-            edge = np.minimum(np.minimum(u % .072, .072 - u % .072), np.minimum(v % .04, .04 - v % .04))
-            hole = np.where(lost, np.minimum(edge, .01), -.004)
-            out = np.minimum(out, np.minimum(np.maximum(wing, hole), frame) * .8)
-        return out
-    x, y = np.meshgrid((np.arange(n) + .5) / n * 2.3 - 1.17, 1.13 - (np.arange(n) + .5) / n * 2.3)
-    X, Y = x.ravel().astype(F), y.ravel().astype(F)
-    Z = np.full(n * n, 1.25, F)
-    live, done = np.arange(n * n), np.zeros(n * n, bool)
-    for _ in range(110):
-        d = body(np.stack([X[live], Y[live], Z[live]])).astype(F)
-        hit = d < .0012
-        done[live[hit]] = True
-        Z[live] -= np.maximum(d, .0012) * .85
-        live = live[~hit & (Z[live] > -1.25)]
-        if not len(live):
-            break
-    i = np.flatnonzero(done)
-    p = np.stack([X[i], Y[i], Z[i]])
-    e = .0015
-    g = np.stack([body(p + e * np.eye(3, dtype=F)[k][:, None]) - body(p - e * np.eye(3, dtype=F)[k][:, None]) for k in range(3)])
-    g = g / (np.linalg.norm(g, axis=0) + 1e-9)
-    g = np.where(g[2] < 0, -g, g)
-    ao = np.clip(1 - sum(k * np.maximum(h - body(p + g * h), 0) for h, k in ((.02, 14), (.06, 5), (.14, 2.2))), .08, 1)
-    q = M @ p
-    plate = r.random((64, 64, 64)).astype(F)[tuple((np.floor(q * 21).astype(int)) % 64)]            # panels of different age
-    ao = ao * (.62 + .38 * plate) * np.where(np.max(np.abs((q * 21) % 1 - .5), axis=0) > .475, .72, 1)
-    out = np.zeros((4, n * n), F)
-    out[:, i] = np.stack([g[0] * .5 + .5, g[1] * .5 + .5, ao, np.ones(len(i), F)])
-    out = out.reshape(4, n, n)
-    cover = out[3].reshape(n // 2, 2, n // 2, 2).mean((1, 3))
-    small = [(o.reshape(n // 2, 2, n // 2, 2).mean((1, 3)) / np.maximum(cover, 1e-3)) for o in out[:3]]
-    at = tuple(distance_transform_edt(cover == 0, return_distances=False, return_indices=True))
-    small = [o[at] for o in small]
-    Image.fromarray((np.clip(np.dstack(small + [cover]), 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'station.png'), optimize=True)
 
 
 def hole():
@@ -485,32 +332,9 @@ def hole():
     Image.fromarray((np.dstack([lum, a]) * 255).astype(np.uint8), 'LA').save(os.path.join(OUT, 'hole.png'), optimize=True)
 
 
-def comet():
-    """a comet: a hazy head a twelfth into the picture, a broad bent tail of dust in fine streaks and a thin straight one of gas"""
-    n, m = 2048, 1024
-    r = np.random.default_rng(17)
-    x, y = [a.astype(F) for a in np.meshgrid((np.arange(n) + .5) / n - 1 / 12, ((np.arange(m) + .5) / m - .5) / 2)]
-    s = np.maximum(x, 0) / (11 / 12)
-
-    def streaks(v, f, n=6):                                      # long along the tail, fine across it
-        return sum(.7 ** i * map_coordinates(r.normal(0, 1, (4096, 24)).astype(F), [v * f * 1.8 ** i + 2048, s * (3 + i) + 4], order=3, mode='grid-wrap', prefilter=False) for i in range(n))
-    bend = .15 * s ** 1.7
-    wide = .012 + .13 * s ** .85
-    v = (y - bend) / wide
-    dust = np.exp(-np.where(v < 0, v * 1.5, v * .8) ** 2) * np.exp(-2.6 * s) * np.clip(1 + .22 * streaks(v, 9), .1, 2) * (.03 / wide) ** .45
-    g = (y + .035 * s + .004 * np.sin(s * 19) * s) / (.004 + .022 * s)
-    gas = np.exp(-g ** 2) * np.exp(-1.7 * s) * np.clip(1 + .45 * streaks(g, 3), 0, 2.4) * .3
-    d = np.hypot(x, y)
-    tail = (dust * .85 + gas) * ss(-.004, .02, x) * (1 - ss(.72, 1, s)) * (1 - ss(.19, .245, np.abs(y)))
-    head = .5 * np.exp(-(d / .006) ** 1.2) + .36 * np.exp(-d / .013) + .13 * np.exp(-d / .035)
-    lum = 1 - np.exp(-1.2 * (gaussian_filter(tail, 1.5) + head))
-    lum = np.clip(lum + r.normal(0, .006, (m, n)) * lum ** .5, 0, 1) * (1 - ss(.06, .083, -x))
-    Image.fromarray((np.dstack([lum, lum * 0]) * 255).astype(np.uint8), 'LA').save(os.path.join(OUT, 'comet.png'), optimize=True)
-
-
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'lava', 'cracked', 'canyons', 'maria', 'eyes', 'ring', 'boulder', 'shard', 'station', 'sun', 'spiral', 'hole', 'comet'):
+    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'lava', 'cracked', 'canyons', 'maria', 'eyes', 'ring', 'sun', 'hole'):
         out = globals()[name]()
         if out:
             tone, h, k = out

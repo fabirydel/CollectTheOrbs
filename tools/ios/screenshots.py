@@ -26,7 +26,7 @@ def shots(n, gap):
     return [c for i in range(1, n + 1) for c in ('shot %d' % i, 'wait %d' % gap)]
 
 
-# "sky KIND Y" brings up a planet, black hole or comet, so that every picture of a run has one
+# "sky KIND Y" brings up a planet, black hole and so on, so that every picture of a run has one
 # name: (galaxy 0..9, ship 0..74, power-ups held, commands after the main menu shows)
 SCENES = {
     'menu': (5, 25, None, ['shot menu1', 'wait 1500', 'shot menu2', 'wait 1500', 'shot menu3', 'tap 109 494', 'wait 8000', 'shot ships']),
