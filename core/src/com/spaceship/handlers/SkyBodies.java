@@ -18,7 +18,7 @@ import com.badlogic.gdx.utils.IntArray;
 import java.nio.ByteBuffer;
 
 /**
- * Planets, moons, comets and, seldom, a black hole that drift by in the distance, lit like in a film: one hard light from
+ * Planets, moons, asteroids, comets, suns, a derelict station and, seldom, a black hole that drift by in the distance, lit like in a film: one hard light from
  * the side, black shadows and a little grain. They are always larger than the screen is wide and slow. Each galaxy lends
  * them its light and the colour of their air, so that they belong to it. A shader wraps a map (its light and dark ground
  * and its heights) around a sphere, turns it and lights it. They are kept dim: the orbs stay the brightest things.
@@ -30,10 +30,12 @@ public class SkyBodies {
 	public static boolean ENABLED = true;
 
 	private static final int ROCK = 0, DUST = 1, ICE = 2, STORM = 3, GIANT = 4, LAVA = 5, CRACKED = 6, CANYONS = 7, MARIA = 8, EYES = 9,
-			BOULDER = 10, SHARD = 11, HOLE = 12, COMET = 13;
+			BOULDER = 10, SHARD = 11, STATION = 12, HOLE = 13, COMET = 14, PULSAR = 15, SUN = 16, SPIRAL = 17, ECLIPSE = 18, KINDS = 19;
 	/** maps drawn by tools/art/planets.py */
 	private static final String[] MAPS = { "rock", "dust", "ice", "storm", "giant", "lava", "cracked", "canyons", "maria", "eyes" };
-	private static final String[] ASTEROIDS = { "boulder", "shard" };
+	private static final String[] STONES = { "boulder", "shard", "station" };
+	/** made of light, each with a shader of its own */
+	private static final String[] LIGHTS = { "pulsar", "sun", "spiral", "eclipse" };
 	private static final int RINGS = 8;		// how many different ones ring.png holds
 	/** per kind: dark ground, light ground, air, how rough, how soft the edge of the night is, how much fine detail close up */
 	private static final float[][] LOOK = {
@@ -177,6 +179,7 @@ public class SkyBodies {
 	private static final String STONE = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
 			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform sampler2D u_moon;\n"
 			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_night;\nuniform vec3 u_air;\nuniform vec4 u_shape;\n"		// cos and sin of its turn, exposure, grain
+			+ "uniform vec4 u_lamp;\n"		// where a lamp blinks, how brightly, and how much of the moon's ground there is
 			+ "void main(){\n"
 			+ " vec4 k = texture2D(u_texture, v_uv);\n"
 			+ " vec2 uv = v_uv*vec2(0.9, 1.8) + 0.13, e = vec2(1.0/2048.0, 1.0/1024.0)*1.5;\n"
@@ -186,15 +189,106 @@ public class SkyBodies {
 			+ " vec2 f = k.rg*2.0 - 1.0;\n"
 			+ " vec3 n = vec3(f, sqrt(max(1.0 - dot(f, f), 0.0)));\n"
 			+ " float face = n.z;\n"
-			+ " n = normalize(n - vec3(gx, gy, 0.0)*4.5);\n"
+			+ " n = normalize(n - vec3(gx, gy, 0.0)*4.5*u_lamp.w);\n"
 			+ " n.xy = vec2(n.x*u_shape.x - n.y*u_shape.y, n.x*u_shape.y + n.y*u_shape.x);\n"
 			+ " float sun = max(dot(n, u_light), 0.0)*(0.35 + 0.9*k.b);\n"
-			+ " vec3 col = mix(u_lo, u_hi, clamp(t*0.7 + k.b*0.4 - 0.05, 0.0, 1.0))*sun*1.25;\n"
+			+ " vec3 col = mix(u_lo, u_hi, clamp(mix(0.45, t*0.7, u_lamp.w) + k.b*0.4 - 0.05, 0.0, 1.0))*sun*1.25;\n"
 			+ " col += u_air*pow(1.0 - face, 3.0)*max(dot(n.xy, u_light.xy) + 0.2, 0.0);\n"
 			+ " col = col*u_shape.z + u_night*(0.5 + 0.5*k.b);\n"
 			+ " vec3 film = pow(1.0 - exp(-col*1.25), vec3(0.4545));\n"
 			+ " film += (fract(sin(dot(gl_FragCoord.xy + u_shape.w, vec2(12.9898, 78.233)))*43758.5453) - 0.5)*0.04*smoothstep(0.02, 0.25, film.g);\n"
-			+ " gl_FragColor = vec4(film*k.a, k.a)*v_color.a;\n}";
+			+ " vec2 g = v_uv - u_lamp.xy;\n"
+			+ " vec3 lamp = u_lamp.z*(vec3(1.0, 0.86, 0.66)*exp(-dot(g, g)*60000.0) + 0.35*vec3(1.0, 0.6, 0.35)*exp(-length(g)*70.0));\n"
+			+ " gl_FragColor = vec4(film*k.a + lamp, k.a)*v_color.a;\n}";
+
+	/** what the four bodies of light share; p runs from -1 to 1 across the drawn square, y up */
+	private static final String BEAM = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
+			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform vec3 u_deep;\nuniform vec3 u_hot;\nuniform vec3 u_night;\n"
+			+ "uniform vec4 u_form;\n"		// cos and sin of its tilt, how flat or how far along, turn
+			+ FLOW
+			+ "vec4 film(vec3 c, float a){\n"
+			+ " c = pow(1.0 - exp(-c*1.25), vec3(0.4545));\n"
+			+ " c += (hash(gl_FragCoord.xy + floor(u_clock*12.0)*1.7) - 0.5)*0.04*smoothstep(0.02, 0.25, dot(c, vec3(0.333)));\n"
+			+ " c = max(c, 0.0);\n"
+			+ " return vec4(c, max(a, min(max(c.r, max(c.g, c.b))*1.1, 1.0)))*v_color.a;\n}\n"		// covers what is behind it, or a bright galaxy would turn white
+			+ "void main(){\n vec2 p = vec2(v_uv.x*2.0 - 1.0, 1.0 - v_uv.y*2.0);\n vec2 q = vec2(p.x*u_form.x + p.y*u_form.y, p.y*u_form.x - p.x*u_form.y);\n";
+
+	/** a pulsar: a tiny fierce star that sweeps two beams around, in a cloud that it blows away in waves */
+	private static final String PULSAR_LIGHT = BEAM
+			+ " float r = length(q), w = u_clock*1.25, frame = 1.0 - smoothstep(0.7, 1.0, r);\n"
+			+ " vec3 b = vec3(cos(w)*0.86, 0.51, sin(w)*0.86);\n"		// the beams lean away from the axis, so they sweep over a cone
+			+ " float len = length(b.xy);\n vec2 d = b.xy/len;\n"
+			+ " float along = dot(q, d), across = abs(q.x*d.y - q.y*d.x), s = abs(along);\n"
+			+ " float wide = 0.006 + 0.075*s, k = across/wide;\n"
+			+ " float dust = 0.55 + 0.9*swirl(k*sign(along)*0.8, s*9.0 - u_clock*2.2, 14.0);\n"
+			+ " float toward = 0.5 + 0.5*b.z*sign(along);\n"		// the one that points at us is the brighter
+			+ " float beam = (exp(-k*k*1.6) + 0.35*exp(-k*k*0.25))*exp(-s*1.9/len)*dust*(0.25 + 0.9*toward)*smoothstep(0.0, 0.05, s);\n"
+			+ " vec2 g = vec2(q.x, q.y/0.42);\n float e = length(g), ang = atan(g.y, g.x);\n"
+			+ " float wave = swirl(ang, e*7.0 - u_clock*0.45, 9.0)*0.6 + swirl(ang + e*2.0, e*19.0 - u_clock*0.9, 30.0)*0.4;\n"
+			+ " float cloud = pow(wave, 2.5)*exp(-e*2.6)*smoothstep(0.03, 0.25, e);\n"
+			+ " float flash = pow(abs(b.z), 10.0);\n"
+			+ " float star = exp(-r*(90.0 - 30.0*flash))*2.6 + 0.010*(1.0 + 1.3*flash)/(r + 0.012);\n"
+			+ " vec3 c = u_deep*(cloud*0.45 + beam*0.5) + u_hot*(beam*beam*0.8 + star*0.6);\n"
+			+ " gl_FragColor = film(c*v_color.r*frame, 0.0);\n}";
+
+	/** a sun that fills the sky: boiling cells, dark threads, and flames along its edge. Dim, as if through a dark glass */
+	private static final String SUN_LIGHT = BEAM
+			+ " q *= 1.4;\n float r = length(q), z = sqrt(max(1.0 - r*r, 0.0));\n"
+			+ " vec2 uv = vec2(atan(q.x, z + 0.0001)*0.1591549 + u_form.w, 0.5 - asin(clamp(q.y, -1.0, 1.0))*0.3183099);\n"
+			// the cells well up and drift apart; two copies take turns, so that it never ends
+			+ " vec2 go = texture2D(u_texture, uv*vec2(1.0, 1.0) + 0.31).ra - 0.5;\n"
+			+ " float k = u_clock*0.11, a = fract(k), b = fract(k + 0.5);\n"
+			+ " vec2 fine = uv*vec2(3.0, 3.0);\n"
+			+ " float t = mix(texture2D(u_texture, fine + go*0.07*a + floor(k)*0.37).r, texture2D(u_texture, fine + go*0.07*b + 0.19 + floor(k + 0.5)*0.37).r, abs(a*2.0 - 1.0));\n"
+			+ " vec2 big = texture2D(u_texture, uv + go*0.004*sin(u_clock*0.3)).ra;\n"
+			+ " float heat = t*0.75 + big.r*0.55 - 0.12;\n"
+			+ " heat *= 1.0 - 0.55*smoothstep(0.60, 0.80, big.y);\n"
+			+ " heat = max(heat, 0.0);\n"
+			+ " vec3 col = (u_deep*u_deep*heat*heat*1.5 + u_deep*u_hot*pow(heat, 4.0)*1.1)*(0.25 + 0.75*pow(z, 0.6));\n"
+			+ " col += u_deep*pow(1.0 - z, 5.0)*0.5;\n"
+			+ " float edge = clamp((1.0 - r)*250.0 + 0.5, 0.0, 1.0), o = max(r - 1.0, 0.0), ang = atan(q.y, q.x);\n"
+			// flames: how high they reach differs along the edge and changes slowly
+			+ " float high = pow(swirl(ang, u_clock*0.10, 17.0), 3.0)*0.34 + 0.012;\n"
+			+ " float lean = (swirl(ang, 40.0 + u_clock*0.07, 11.0) - 0.5)*o*5.0;\n"
+			+ " float lick = swirl(ang + lean, o*16.0 - u_clock*0.55, 90.0)*0.6 + swirl(ang + lean, o*34.0 - u_clock*0.9, 200.0)*0.4;\n"
+			+ " float flame = smoothstep(high, high*0.15, o)*pow(lick, 2.0)*2.2*exp(-o*5.0);\n"
+			+ " vec3 out0 = u_deep*u_deep*(flame*1.3 + 0.7*exp(-o/0.035) + 0.12*exp(-o/0.14)) + u_hot*(0.5*exp(-o/0.006) + flame*flame*0.35);\n"
+			+ " out0 *= 1.0 - smoothstep(1.25, 1.39, r);\n"
+			+ " gl_FragColor = film(mix(out0, col, edge)*v_color.r, edge);\n}";
+
+	/** another galaxy, far away, seen at a slant; it turns, and the young stars in its arms glitter */
+	private static final String SPIRAL_LIGHT = BEAM
+			+ " vec2 g = vec2(q.x, q.y/u_form.z);\n float c = cos(u_form.w), s = sin(u_form.w);\n"
+			+ " vec2 uv = vec2(g.x*c + g.y*s, g.x*s - g.y*c)*0.5 + 0.5;\n"
+			+ " float in0 = 1.0 - smoothstep(0.88, 0.99, length(g));\n"
+			+ " vec2 t = texture2D(u_texture, uv).ra*in0;\n"
+			+ " vec2 id = floor(uv*150.0);\n"
+			+ " float glint = 0.45 + 0.9*pow(0.5 + 0.5*sin(u_clock*(0.8 + 2.0*hash(id)) + hash(id + 7.0)*6.28), 2.0);\n"
+			+ " float d = length(q), core = exp(-length(vec2(q.x, q.y/(0.35 + 0.65*u_form.z)))*13.0);\n"
+			+ " vec3 col = u_deep*pow(t.x, 1.5)*0.75 + u_hot*(pow(t.x, 3.0)*0.55 + core*0.55) + mix(u_deep, u_hot, 0.6)*t.y*glint*0.55;\n"
+			+ " col += u_deep*0.05*exp(-d*3.5)*(1.0 - smoothstep(0.7, 1.0, d));\n"
+			+ " gl_FragColor = film(col*v_color.r, 0.0);\n}";
+
+	/** an eclipse: a dark world slides past a sun, whose crown streams out behind it; light bursts through at the edge */
+	private static final String ECLIPSE_LIGHT = BEAM
+			+ " q *= 2.1;\n float r = length(q), ang = atan(q.y, q.x);\n"
+			+ " vec2 sun = vec2(u_form.z, 0.35*u_form.z);\n"		// where the sun has got to behind the world
+			+ " vec2 f = q - sun;\n float e = length(f), a2 = atan(f.y, f.x), o = max(e - 0.93, 0.0);\n"
+			+ " float rays = swirl(a2, u_clock*0.05, 13.0)*0.55 + swirl(a2, 9.0 + u_clock*0.08 + o*0.7, 41.0)*0.3 + swirl(a2, 20.0 + u_clock*0.12 + o*1.5, 140.0)*0.15;\n"
+			+ " float stream = swirl(a2, o*5.0 - u_clock*0.25, 60.0);\n"
+			+ " float reach = 0.05 + 0.55*rays*rays;\n"
+			+ " float crown = exp(-o/reach)*(0.35 + 0.9*rays)*(0.75 + 0.5*stream) + 0.10*exp(-o/0.5);\n"
+			+ " crown *= 1.0 - smoothstep(1.5, 2.05, r);\n"
+			+ " float edge = clamp((1.0 - r)*220.0 + 0.5, 0.0, 1.0);\n"
+			+ " float bare = clamp((0.985 - e)*70.0, 0.0, 1.0)*(1.0 - edge);\n"		// the sliver of the sun that still shows
+			+ " float side = dot(q/max(r, 0.001), normalize(sun + 0.0001)), off = length(sun);\n"
+			+ " float shell = max(r - 1.0, 0.0);\n"
+			+ " float air = exp(-abs(r - 1.0)/0.008)*(0.35 + 0.9*swirl(ang, u_clock*0.3, 40.0))*(0.35 + 0.65*smoothstep(-0.9, 1.0, side));\n"
+			+ " float burst = exp(-length(q - normalize(sun + 0.0001)*1.0)*9.0)*smoothstep(0.02, 0.07, off);\n"
+			+ " vec3 col = (u_deep*crown*0.62 + u_hot*crown*crown*0.28)*(1.0 - edge) + u_hot*bare*2.2;\n"
+			+ " col += (u_deep*1.1 + u_hot*0.35)*air + (u_deep*0.7 + u_hot*0.6)*burst*(0.85 + 0.3*swirl(0.0, u_clock*2.0, 5.0))*(1.0 - 0.75*edge);\n"
+			+ " col = col*v_color.r + u_night*0.35*edge;\n"
+			+ " gl_FragColor = film(col, edge);\n}";
 
 	/** a black hole or a comet: a picture in grey that glows in the galaxy's colours, the hottest parts paler */
 	private static final String GLOW = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
@@ -231,8 +325,9 @@ public class SkyBodies {
 		/** where its light comes from: from behind (z below 0) leaves only a thin bright edge */
 		float lx, ly, lz;
 
-		float extent() { return kind == HOLE ? 0.5f : stone() ? 0.9f : ring > 0f ? ring + 0.02f : 1.2f; }
-		boolean stone() { return kind == BOULDER || kind == SHARD; }
+		float extent() { return kind == HOLE ? 0.5f : light() ? 1f : stone() ? 0.9f : ring > 0f ? ring + 0.02f : 1.2f; }
+		boolean stone() { return kind >= BOULDER && kind <= STATION; }
+		boolean light() { return kind >= PULSAR; }
 		/** how far it reaches up and down, in screen heights; a comet's tail stands above its head */
 		float up() { return kind == COMET ? 0.12f : down(); }
 		float down() { return kind == COMET ? 0.12f : r*extent()*Gdx.graphics.getWidth()/Gdx.graphics.getHeight() + (kind == HOLE ? 0.12f : 0f); }
@@ -287,9 +382,10 @@ public class SkyBodies {
 		@Override public boolean isManaged() { return true; }
 	}
 
-	private final Texture[] maps = new Texture[MAPS.length], stones = new Texture[ASTEROIDS.length];
-	private final Texture rings, hole, where, comet;
+	private final Texture[] maps = new Texture[MAPS.length], stones = new Texture[STONES.length];
+	private final Texture rings, hole, where, comet, sun, spiral;
 	private final ShaderProgram shader, glow, stone;
+	private final ShaderProgram[] lights = { compile(PULSAR_LIGHT), compile(SUN_LIGHT), compile(SPIRAL_LIGHT), compile(ECLIPSE_LIGHT) };
 	private final Body big = new Body();
 	private final IntArray deck = new IntArray();
 	private float nextBig = MathUtils.random(2f, 5f);
@@ -300,7 +396,8 @@ public class SkyBodies {
 
 	/** queue the maps (once, with the game's other pictures) */
 	public static void load(AssetManager am) {
-		for (String m : MAPS) {
+		for (int i = 0; i <= MAPS.length; i++) {
+			String m = i < MAPS.length ? MAPS[i] : "sun";
 			TextureParameter p = new TextureParameter();
 			p.textureData = new MapData("res/sky/" + m + ".jpg");
 			p.minFilter = TextureFilter.MipMapLinearLinear;
@@ -314,7 +411,8 @@ public class SkyBodies {
 		h.minFilter = TextureFilter.MipMapLinearLinear;
 		h.magFilter = TextureFilter.Linear;
 		am.load("res/sky/hole.png", Texture.class, h);
-		for (String a : ASTEROIDS)
+		am.load("res/sky/spiral.png", Texture.class, h);
+		for (String a : STONES)
 			am.load("res/sky/" + a + ".png", Texture.class, h);
 		am.load("res/sky/comet.png", Texture.class, h);
 		TextureParameter w = new TextureParameter();
@@ -328,8 +426,10 @@ public class SkyBodies {
 	private SkyBodies(AssetManager am) {
 		for (int i = 0; i < MAPS.length; i++)
 			maps[i] = am.get("res/sky/" + MAPS[i] + ".jpg", Texture.class);
-		for (int i = 0; i < ASTEROIDS.length; i++)
-			stones[i] = am.get("res/sky/" + ASTEROIDS[i] + ".png", Texture.class);
+		for (int i = 0; i < STONES.length; i++)
+			stones[i] = am.get("res/sky/" + STONES[i] + ".png", Texture.class);
+		sun = am.get("res/sky/sun.jpg", Texture.class);
+		spiral = am.get("res/sky/spiral.png", Texture.class);
 		rings = am.get("res/sky/ring.png", Texture.class);
 		hole = am.get("res/sky/hole.png", Texture.class);
 		where = am.get("res/sky/hole-where.png", Texture.class);
@@ -349,6 +449,14 @@ public class SkyBodies {
 		return null;
 	}
 
+	/** make the shaders while the game is still loading, not in the first moment of a run */
+	public static void init(AssetManager am) {
+		if (ENABLED && (sky == null || owner != am)) {
+			owner = am;
+			sky = new SkyBodies(am);
+		}
+	}
+
 	/**
 	 * Move and draw everything, over the galaxy picture and the star layers, inside the batch.
 	 * @param pace how fast everything goes by: 1 at the start of a run, then in step with the orbs, 0 when the ship is not flying
@@ -358,10 +466,7 @@ public class SkyBodies {
 		if (!ENABLED)
 			return;
 		// see Fx.init: after a restart in the same process the old textures and shader are dead
-		if (sky == null || owner != am) {
-			owner = am;
-			sky = new SkyBodies(am);
-		}
+		init(am);
 		if (sky.shader == null || sky.glow == null || sky.stone == null)
 			return;
 		long frame = Gdx.graphics.getFrameId();
@@ -406,8 +511,8 @@ public class SkyBodies {
 	/** the next kind: a shuffled deck, never the same twice in a row, with one black hole somewhere in between */
 	private int next() {
 		if (deck.size == 0) {
-			for (int k = 0; k <= COMET; k++)
-				if (k != HOLE)
+			for (int k = 0; k < KINDS; k++)
+				if (k != HOLE && (k < PULSAR || lights[k - PULSAR] != null))
 					deck.add(k);
 			deck.shuffle();
 			if (deck.peek() == last)
@@ -459,6 +564,31 @@ public class SkyBodies {
 			b.spin = MathUtils.random(0.004f, 0.007f)*(b.flip ? 1f : -1f);
 			b.speed = MathUtils.random(0.022f, 0.027f);
 		}
+		if (k == STATION) {
+			b.r = MathUtils.random(1.0f, 1.25f);
+			b.x = MathUtils.random(0.3f, 0.7f);
+			b.spin *= 0.35f;
+			b.pale = MathUtils.random(1.05f, 1.35f);
+		} else if (k == PULSAR) {		// the star is small, its beams reach far beyond the screen
+			b.r = MathUtils.random(1.5f, 1.8f);
+			b.x = MathUtils.random(0.3f, 0.7f);
+			b.tilt = MathUtils.random(-50f, 50f);
+		} else if (k == SUN) {
+			b.r = MathUtils.random(0.85f, 1.1f)*1.4f;
+			b.x = left ? shows - b.r/1.4f : 1f - shows + b.r/1.4f;
+			b.tilt = MathUtils.random(-60f, 60f);
+			b.spin = 0.0012f;
+		} else if (k == SPIRAL) {
+			b.r = MathUtils.random(1.05f, 1.4f);
+			b.x = MathUtils.random(0.25f, 0.75f);
+			b.tilt = MathUtils.random(-70f, 70f);
+			b.flat = MathUtils.random(0.32f, 0.75f);
+			b.spin = -0.0035f;
+		} else if (k == ECLIPSE) {
+			b.r = MathUtils.random(0.56f, 0.68f)*2.1f;
+			b.x = left ? MathUtils.random(0.12f, 0.35f) : MathUtils.random(0.65f, 0.88f);
+			b.tilt = MathUtils.random(-180f, 180f);
+		}
 		if (k == HOLE) {
 			b.r = MathUtils.random(1.68f, 2.08f);		// its shadow alone covers most of the screen's width
 			b.x = left ? MathUtils.random(0.15f, 0.4f) : MathUtils.random(0.6f, 0.85f);
@@ -476,7 +606,7 @@ public class SkyBodies {
 		b.lx = (left ? 0.8f : -0.8f)*n;
 		b.ly = y*n;
 		b.lz = z*n;
-		b.expo = k == HOLE ? 0.5f : k == COMET ? 0.4f : z < -0.2f ? 0.42f : 0.27f;
+		b.expo = k == PULSAR ? 0.6f : k == SUN ? 0.36f : k == SPIRAL ? 0.5f : k == ECLIPSE ? 0.32f : k == HOLE ? 0.5f : k == COMET ? 0.4f : z < -0.2f ? 0.42f : 0.27f;
 		b.y = 1f + b.down();
 	}
 
@@ -503,7 +633,9 @@ public class SkyBodies {
 				sb.draw(comet, x - r/12f, y - th/2f, r/12f, th/2f, r, th, 1f, 1f, big.tilt, 0, 0, comet.getWidth(), comet.getHeight(), false, big.tilt < 90f);
 			}
 			sb.setShader(null);
-		} else if (big.stone())
+		} else if (big.light())
+			light(sb, big, x, y, r, galaxy, alpha);
+		else if (big.stone())
 			asteroid(sb, big, x, y, r, galaxy, alpha);
 		else
 			sphere(sb, big, x, y, r, galaxy, alpha);
@@ -524,6 +656,31 @@ public class SkyBodies {
 
 	private static final float[] RING_DUST = { 0.42f, 0.36f, 0.285f };
 
+	private static final float[] FIRE = { 1f, 0.42f, 0.10f };
+
+	/** a pulsar, a sun, another galaxy or an eclipse */
+	private void light(SpriteBatch sb, Body b, float x, float y, float r, int galaxy, float alpha) {
+		ShaderProgram s = lights[b.kind - PULSAR];
+		if (s == null)
+			return;
+		// in the black galaxy, which lends no colour, a sun burns in its own
+		boolean fire = galaxy == 0 && (b.kind == SUN || b.kind == ECLIPSE);
+		float[] deep = fire ? FIRE : AIR[galaxy], hot = LIGHT[fire ? 1 : galaxy], hz = HAZE[galaxy];
+		float d = even(deep), t = even(hot);
+		sb.setShader(s);
+		s.setUniformf("u_deep", deep[0]*d*0.8f, deep[1]*d*0.8f, deep[2]*d*0.8f);
+		s.setUniformf("u_hot", 0.4f + 0.6f*hot[0]*t, 0.4f + 0.6f*hot[1]*t, 0.4f + 0.6f*hot[2]*t);
+		if (s.hasUniform("u_night"))
+			s.setUniformf("u_night", hz[0]*hz[0]*0.22f, hz[1]*hz[1]*0.22f, hz[2]*hz[2]*0.22f);
+		s.setUniformf("u_clock", clock);
+		// the sun of an eclipse comes out a little on one side, hides, and comes out on the other
+		float form = b.kind == ECLIPSE ? 0.085f*MathUtils.cos(clock*0.09f) : b.flat;
+		s.setUniformf("u_form", MathUtils.cosDeg(b.tilt), MathUtils.sinDeg(b.tilt), form, b.kind == SPIRAL ? b.turn*MathUtils.PI2 : b.turn);
+		sb.setColor(b.expo, 1f, 1f, alpha);
+		sb.draw(b.kind == SPIRAL ? spiral : sun, x - r, y - r, 2f*r, 2f*r);
+		sb.setShader(null);
+	}
+
 	private void asteroid(SpriteBatch sb, Body b, float x, float y, float r, int galaxy, float alpha) {
 		float[] k = LOOK[ROCK], hz = HAZE[galaxy], light = LIGHT[galaxy];
 		float much = galaxy == 0 ? 0.35f : 0.68f, turn = b.tilt + b.turn*360f, sway = 0.16f*MathUtils.sin(clock*0.16f);
@@ -537,6 +694,11 @@ public class SkyBodies {
 		tinted(stone, "u_hi", k, 3, light, much, b.pale, b.warm);
 		tinted(stone, "u_air", k, 3, AIR[galaxy], 0.8f, 0.5f, 0f);
 		stone.setUniformf("u_night", hz[0]*hz[0]*0.22f, hz[1]*hz[1]*0.22f, hz[2]*hz[2]*0.22f);
+		if (b.kind == STATION) {		// its last lamp: a double blink every three seconds
+			float beat = clock % 3f, blink = Math.max(1f - Math.abs(beat - 0.10f)*9f, 0.8f*(1f - Math.abs(beat - 0.42f)*9f));
+			stone.setUniformf("u_lamp", 0.627f, 0.648f, Math.max(0f, blink), 0.05f);
+		} else
+			stone.setUniformf("u_lamp", 0f, 0f, 0f, 1f);
 		stone.setUniformf("u_shape", MathUtils.cosDeg(turn), MathUtils.sinDeg(turn), b.expo*1.15f, (float) Math.floor(film*12f)*1.7f);
 		sb.setColor(1f, 1f, 1f, alpha);
 		Texture t = stones[b.kind - BOULDER];
@@ -577,13 +739,13 @@ public class SkyBodies {
 		sb.setShader(null);
 	}
 
-	/** dev driver: bring up a kind (a name of MAPS or ASTEROIDS, "hole" or "comet") right now, y screen heights up */
+	/** dev driver: bring up a kind (a name of MAPS, STONES or LIGHTS, "hole" or "comet") right now, y screen heights up */
 	public static void debugShow(String what, float y) {
 		if (sky == null)
 			return;
 		int k = java.util.Arrays.asList(MAPS).indexOf(what);
-		int a = java.util.Arrays.asList(ASTEROIDS).indexOf(what);
-		sky.deck.add(k >= 0 ? k : a >= 0 ? BOULDER + a : what.equals("comet") ? COMET : HOLE);
+		int a = java.util.Arrays.asList(STONES).indexOf(what), l = java.util.Arrays.asList(LIGHTS).indexOf(what);
+		sky.deck.add(k >= 0 ? k : a >= 0 ? BOULDER + a : l >= 0 ? PULSAR + l : what.equals("comet") ? COMET : HOLE);
 		sky.spawnBig();
 		sky.big.y = y;
 	}

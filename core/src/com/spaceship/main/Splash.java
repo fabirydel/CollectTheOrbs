@@ -298,6 +298,7 @@ public class Splash implements Screen{
 	@Override
 	public void render(float delta) {
 		if(game.assetManager.update()){
+			com.spaceship.handlers.SkyBodies.init(game.assetManager);
 			game.setMMS(new MainMenuScreen(game));
 			game.setPS(new PlayScreen(game));
 			game.setScreen(game.getMMS());
