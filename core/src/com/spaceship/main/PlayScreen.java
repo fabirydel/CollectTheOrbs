@@ -2612,7 +2612,8 @@ public class PlayScreen implements Screen {
 		if(deathTime < 0.8f) strain = Math.max(strain, 1f - deathTime/0.8f);
 		com.spaceship.handlers.Bloom.fringe = strain;
 		starfield.draw(game.batch, bgs1.getColor().a);
-		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, bgScroll, bgs1.getColor().a);
+		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected,
+				state == PLAY ? velocityBg/com.spaceship.handlers.SpeedDirector.START_SPEED*(1f + 1.6f*speedFx.backgroundBoost()) : 0f, bgs1.getColor().a);
 		if(state == PLAY){
 			// move the separator: speed follows the orbs' speed, frame-rate independent
 			currentBgY -= bgScroll*Gdx.graphics.getDeltaTime();

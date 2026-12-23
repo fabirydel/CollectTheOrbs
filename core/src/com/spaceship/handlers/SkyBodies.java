@@ -154,7 +154,7 @@ public class SkyBodies {
 	private final IntArray deck = new IntArray();
 	private float nextBig = TOUR ? 2f : MathUtils.random(4f, 10f);
 	private boolean left = MathUtils.randomBoolean();
-	private float film;
+	private float film, pace = 1f;
 	private long lastFrame = -1;
 
 	/** queue the maps (once, with the game's other pictures) */
@@ -200,10 +200,10 @@ public class SkyBodies {
 
 	/**
 	 * Move and draw everything, over the galaxy picture and the star layers, inside the batch.
-	 * @param scroll how fast the galaxy picture is moving down, in pixels per second
+	 * @param pace how fast everything goes by: 1 in the menu and at the start of a run, then in step with the orbs, 0 when the ship is not flying
 	 * @param alpha fades with the picture
 	 */
-	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float scroll, float alpha) {
+	public static void draw(SpriteBatch sb, AssetManager am, int galaxy, float pace, float alpha) {
 		if (!ENABLED)
 			return;
 		// see Fx.init: after a restart in the same process the old textures and shader are dead
@@ -216,28 +216,28 @@ public class SkyBodies {
 		long frame = Gdx.graphics.getFrameId();
 		if (frame != sky.lastFrame) {		// two screens can overlap for a moment
 			sky.lastFrame = frame;
-			sky.update(Math.min(Gdx.graphics.getDeltaTime(), 0.1f), scroll);
+			sky.update(Math.min(Gdx.graphics.getDeltaTime(), 0.1f), pace);
 		}
 		if (alpha > 0.01f && sky.big.on)
 			sky.render(sb, galaxy >= 0 && galaxy < HAZE.length ? galaxy : 0, alpha);
 	}
 
-	private void update(float dt, float scroll) {
+	private void update(float dt, float pace) {
 		film = (film + dt) % 10f;
-		float rush = 0.8f + 1.3f*scroll/(scroll + 450f);		// a little faster as the run speeds up
-		move(big, dt, rush);
-		if (!big.on && (nextBig -= dt) <= 0f) {
+		this.pace += (pace - this.pace)*Math.min(1f, dt*3f);		// something this big does not jerk
+		move(big, dt, this.pace);
+		if (!big.on && (nextBig -= dt*Math.min(1f, this.pace)) <= 0f) {
 			nextBig = TOUR ? 2f : MathUtils.random(8f, 20f);
 			spawnBig();
 		}
 	}
 
-	private static void move(Body b, float dt, float rush) {
+	private static void move(Body b, float dt, float pace) {
 		if (!b.on)
 			return;
-		b.y -= b.speed*rush*dt;
-		b.x += b.drift*dt;
-		b.turn = (b.turn + b.spin*dt) % 1f;
+		b.y -= b.speed*pace*dt;
+		b.x += b.drift*pace*dt;
+		b.turn = (b.turn + b.spin*Math.min(1f, pace)*dt) % 1f;
 		if (b.y < -(b.kind == COMET ? 0.8f : b.up()))
 			b.on = false;
 	}
@@ -269,7 +269,7 @@ public class SkyBodies {
 		b.spin = MathUtils.random(0.0015f, 0.003f);
 		b.tilt = MathUtils.random(-28f, 28f);
 		b.drift = 0f;
-		b.speed = MathUtils.random(0.017f, 0.021f);		// screen heights per second: more than a minute from top to bottom
+		b.speed = MathUtils.random(0.017f, 0.021f);		// screen heights per second: more than a minute from top to bottom at the slowest
 		float shows = MathUtils.random(0.55f, 0.8f);
 		b.r = MathUtils.random(0.8f, 1.15f);
 		if (k == GIANT) {

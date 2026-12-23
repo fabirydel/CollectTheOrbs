@@ -3979,7 +3979,7 @@ public class MainMenuScreen implements Screen {
 		starfield.setGalaxy(galaxySelected);
 		starfield.update(Gdx.graphics.getDeltaTime(), state != LAUNCH ? fy(80) : 0f);
 		starfield.draw(game.batch, bgs[galaxySelected*2].getColor().a);
-		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, state != LAUNCH ? fy(80) : 0f, bgs[galaxySelected*2].getColor().a);
+		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected, 1f, bgs[galaxySelected*2].getColor().a);
 		if(TimeUtils.nanoTime() - lastTimeBg > 25000000 && state != LAUNCH){
 			// move the separator
 			currentBgY -= fy(2);
