@@ -3,6 +3,9 @@
 #   tools/dev/desktop.sh start            launch the game with the test harness
 #   tools/dev/desktop.sh send "tap 224 400" "wait 1500" "shot menu"   run commands, wait until done
 #   tools/dev/desktop.sh stop
+# CTO_IOS=1 shows the iPhone layout. CTO_SIZE=1320x2868 opens another size (taps stay in 448x997 coordinates); add
+# the "smooth" command before the shots when the computer cannot draw that size at full speed. The glow then never switches
+# off for being slow. CTO_WORKDIR runs the game on a copy of the assets and saves (see tools/ios/screenshots.py).
 # Screenshots are written to $CTO_DEV_DIR (default /tmp/cto_dev) as NAME.png.
 export CTO_DEV_DIR="${CTO_DEV_DIR:-/tmp/cto_dev}"
 # Java: an existing JAVA_HOME wins, then a java already on PATH, then the macOS

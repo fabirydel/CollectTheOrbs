@@ -20,6 +20,8 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 public class Bloom {
 	/** master switch (e.g. for comparing with and without) */
 	public static boolean ENABLED = true;
+	/** dev driver: never switch off for being slow (big store screenshots on a computer without a graphics card) */
+	public static boolean DEV_KEEP = false;
 	/**
 	 * 0..1: colour fringing toward the screen edges (red and blue pulled apart, like a lens under strain). The play screen
 	 * raises it for a moment on a speed-up, a hard hit and the final hit; 0 = a clean picture.
@@ -200,7 +202,7 @@ public class Bloom {
 	 * four-second window, bloom switches off for the rest of the session.
 	 */
 	public void watch(float dt) {
-		if (tooSlow || dt > 0.1f)		// loading hitches and pauses do not count
+		if (tooSlow || DEV_KEEP || dt > 0.1f)		// loading hitches and pauses do not count
 			return;
 		watched += dt;
 		frames++;

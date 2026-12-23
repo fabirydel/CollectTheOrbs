@@ -1436,14 +1436,14 @@ public class PlayScreen implements Screen {
 //					obj[object1]++;
 					auxObj = object1;
 					object1 = -1;
-					objectClock = TimeUtils.nanoTime();
+					objectClock = clock();
 					objectClockEnable = true;
 					canPlayRetreat = true;
 					Tween.call(objectCallback).start(tweenManager);
 				}
 			}
 			
-			if(canPlayRetreat && TimeUtils.nanoTime() - objectClock > 2000000000f*upObjectsDuration()){
+			if(canPlayRetreat && clock() - objectClock > 2000000000f*upObjectsDuration()){
 				canPlayRetreat = false;
 				if(slow)
 					Timer.schedule(new Task(){
@@ -1479,7 +1479,7 @@ public class PlayScreen implements Screen {
 					}, 2.75f);
 			}
 
-			if(objectClockEnable && TimeUtils.nanoTime() - objectClock > 3000000000f + 2000000000f*upObjectsDuration()){
+			if(objectClockEnable && clock() - objectClock > 3000000000f + 2000000000f*upObjectsDuration()){
 				redToBlue = false;
 				blueToRed = false;
 				if(slow){
@@ -1864,7 +1864,7 @@ public class PlayScreen implements Screen {
 							balls[ballToAdd].taken = true;
 						}	
 						ballToAdd++;
-						lastBallTime = TimeUtils.nanoTime();
+						lastBallTime = clock();
 						firstBall = false;
 					}
 				}, 0.80f);
@@ -1880,7 +1880,7 @@ public class PlayScreen implements Screen {
 			else{
 				ballToAdd = 0;
 			}	
-			lastBallTime = TimeUtils.nanoTime();
+			lastBallTime = clock();
 		}
 	}
 
@@ -2105,7 +2105,7 @@ public class PlayScreen implements Screen {
 			if(inUse){
 				// time left: a ring of lights around the badge going out one by one, turning red near the end
 				float total = 3f + 2f*upObjectsDuration();
-				float left = MathUtils.clamp(1f - (TimeUtils.nanoTime() - objectClock)/1e9f/total, 0f, 1f);
+				float left = MathUtils.clamp(1f - (clock() - objectClock)/1e9f/total, 0f, 1f);
 				int n = 26, lit = MathUtils.ceil(left*n);
 				boolean ending = left < 0.3f;
 				float ds = d*0.17f;
@@ -2676,8 +2676,8 @@ public class PlayScreen implements Screen {
 	int tutEnergy(){ return ship.getLifes(); }
 	boolean tutItemHeld(){ return object1 != -1; }
 	boolean tutBlueX2(){ return blueX2; }
-	void tutKeepItem(){ objectClock = TimeUtils.nanoTime(); }
-	void tutEndItem(){ objectClock = TimeUtils.nanoTime() - 20000000000L; }
+	void tutKeepItem(){ objectClock = clock(); }
+	void tutEndItem(){ objectClock = clock() - 20000000000L; }
 	boolean tutShieldBlue(){ return ship.getState() == Spaceship.STATE_BLUE; }
 	void tutLock(boolean on){ ship.tutLock = on; }
 	void tutDrive(float tx, float dt){ ship.tutDrive(tx, dt); }
@@ -2731,7 +2731,7 @@ public class PlayScreen implements Screen {
 		velocityBg = 350;
 		firstBall = true;
 		firstBallHelper = true;
-		lastBallTime = TimeUtils.nanoTime();
+		lastBallTime = clock();
 	}
 
 	/** Advances the speed director (play state only) and reacts to its events: orb spawning, the charge-up and the burst. */
@@ -2770,7 +2770,7 @@ public class PlayScreen implements Screen {
 		ship.setChargeFx(speedFx.plumeLength(ct), speedFx.plumeAlpha(ct), speedFx.plumeWhite(ct));
 
 		// orbs spawn on the director's schedule (the charge-up doesn't interrupt it)
-		if(TimeUtils.nanoTime() - lastBallTime > director.spawnGap()*ballSpawnSpeed*1000000000d)
+		if(clock() - lastBallTime > director.spawnGap()*ballSpawnSpeed*1000000000d)
 			spawnBall();
 	}
 
@@ -2804,6 +2804,13 @@ public class PlayScreen implements Screen {
 	/** Test hook: start the charge-up now (dev driver). */
 	/** dev driver: power-up types to hold at the start of every game (null = normal) */
 	public static int[] debugItems;
+	/** dev driver: the time in nanoseconds that orbs and power-ups go by, instead of the real clock (0 = the real clock) */
+	public static long debugClock;
+
+	/** The clock that orb spawning and power-up timers go by. */
+	private static long clock(){
+		return debugClock != 0 ? debugClock : TimeUtils.nanoTime();
+	}
 
 	/** dev driver: drop a power-up orb straight onto the ship */
 	public void debugItem(){
@@ -2958,12 +2965,12 @@ public class PlayScreen implements Screen {
 
 	private final TweenCallback objectCallback = new TweenCallback() {
 		public void onEvent(int type, BaseTween<?> source) {	
-			if(objectClockEnable && TimeUtils.nanoTime() - objectClock < 2000000000f*upObjectsDuration()){
+			if(objectClockEnable && clock() - objectClock < 2000000000f*upObjectsDuration()){
 				Tween.to(objectsSprites1[auxObj], SpriteAccessor.COLOR, 0.4f).target(1f, 1f, 1f, 0f).repeatYoyo(1, 0).
 				setCallback(objectCallback).start(tweenManager);
 				if(game.getMMS().sound == game.getMMS().ON && state == PLAY)
 					objectCount.play();
-			}else if(objectClockEnable && TimeUtils.nanoTime() - objectClock > 2000000000f*upObjectsDuration()){
+			}else if(objectClockEnable && clock() - objectClock > 2000000000f*upObjectsDuration()){
 				Tween.to(objectsSprites1[auxObj], SpriteAccessor.COLOR, 0.15f).target(1f, 1f, 1f, 0f).repeatYoyo(1, 0).
 				setCallback(objectCallback).start(tweenManager);
 				if(game.getMMS().sound == game.getMMS().ON && state == PLAY)
