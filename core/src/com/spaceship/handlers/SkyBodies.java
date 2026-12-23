@@ -51,12 +51,23 @@ public class SkyBodies {
 	private static final String VERT = "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\n"
 			+ "uniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_uv;\n"
 			+ "void main(){ v_color = a_color; v_color.a = v_color.a*(255.0/254.0); v_uv = a_texCoord0; gl_Position = u_projTrans*a_position; }";
+	/** moving light: soft noise around a circle (ang), n cells to the turn, and the same carried along an orbit */
+	private static final String FLOW = "uniform float u_clock;\n"
+			+ "float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }\n"
+			+ "float swirl(float ang, float y, float n){\n"
+			+ " float x = (ang*0.1591549 + 0.5)*n;\n vec2 i = floor(vec2(x, y)), f = fract(vec2(x, y));\n f = f*f*(3.0 - 2.0*f);\n"
+			+ " float a = mod(i.x, n), b = mod(i.x + 1.0, n);\n"
+			+ " return mix(mix(hash(vec2(a, i.y)), hash(vec2(b, i.y)), f.x), mix(hash(vec2(a, i.y + 1.0)), hash(vec2(b, i.y + 1.0)), f.x), f.y);\n}\n"
+			// what is further in goes round faster; two copies take turns, so that it never winds up into stripes
+			+ "float orbit(float ang, float lane, float speed, float n){\n"
+			+ " float k = u_clock*0.125, a = fract(k), b = fract(k + 0.5);\n"
+			+ " return mix(swirl(ang - speed*(a - 0.5)*8.0, lane + floor(k)*17.0, n), swirl(ang - speed*(b - 0.5)*8.0, lane + 7.0 + floor(k + 0.5)*17.0, n), abs(a*2.0 - 1.0));\n}\n";
 	private static final String FRAG = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
 			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform sampler2D u_rings;\n"
 			+ "uniform vec4 u_shape;\n"		// half size of the drawn square in planet radii, turn (0..1), cos and sin of the axis' tilt
 			+ "uniform vec4 u_look;\n"		// width of a pixel in radii, roughness, softness of dusk, exposure
 			+ "uniform vec3 u_ring;\n"		// inner and outer radius (0 = no ring), how flat it looks
-			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_air;\nuniform vec3 u_night;\nuniform vec3 u_dusk;\nuniform vec3 u_dust;\nuniform float u_time;\nuniform float u_fine;\n"
+			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_air;\nuniform vec3 u_night;\nuniform vec3 u_dusk;\nuniform vec3 u_dust;\nuniform float u_time;\nuniform float u_fine;\nuniform float u_storm;\n" + FLOW
 			+ "float band(float r){ float k = (r - u_ring.x)/(u_ring.y - u_ring.x); return k <= 0.0 || k >= 1.0 ? 0.0 : texture2D(u_rings, vec2(k, 0.5)).r; }\n"
 			+ "float grain(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453) - 0.5; }\n"
 			+ "void main(){\n"
@@ -68,6 +79,7 @@ public class SkyBodies {
 			+ " vec3 m = vec3(q, z);\n"
 			+ " vec3 l = vec3(tilt*u_light.xy, u_light.z);\n"
 			+ " vec2 uv = vec2(atan(m.x, m.z + 0.0001)*0.1591549 + u_shape.y, 0.5 - asin(clamp(m.y, -1.0, 1.0))*0.3183099);\n"
+			+ " uv.x += sin(uv.y*40.0)*u_clock*0.00025*(1.0 - min(u_look.y, 1.0));\n"		// the bands of clouds slide past each other
 			+ " vec2 e = vec2(1.0/2048.0, 1.0/1024.0);\n"
 			+ " float t = texture2D(u_texture, uv).r;\n"
 			// close up the map alone is soft: it is laid over itself again, much smaller
@@ -96,21 +108,46 @@ public class SkyBodies {
 			+ " vec3 dusk = mix(vec3(1.0), u_dusk, (1.0 - smoothstep(0.0, 0.35, flat0))*min(1.0, dot(u_air, vec3(3.0))));\n"
 			+ " vec3 col = mix(u_lo, u_hi, t*t*(1.6 - 0.6*t))*shade*dusk;\n"
 			+ " float rim = smoothstep(-0.30, 0.55, flat0);\n"
-			+ " col += u_air*rim*(0.22 + 2.6*pow(1.0 - z, 4.0));\n"
+			// the edge shimmers: waves of light run along it, and it sparkles where the light just comes past
+			+ " float glow = 1.0, bead = 0.0;\n"
+			+ " if(r > 0.7){\n"
+			+ "  float ang = atan(p.y, p.x);\n"
+			+ "  float wave = swirl(ang + u_clock*0.02, u_clock*0.35, 22.0)*0.6 + swirl(ang - u_clock*0.035, u_clock*0.6 + 9.0, 61.0)*0.4;\n"
+			+ "  glow = 0.45 + 2.7*wave*wave;\n"
+			+ "  float facing = dot(p/max(r, 0.001), normalize(u_light.xy));\n"
+			+ "  bead = pow(max(facing, 0.0), 14.0)*smoothstep(0.35, 0.95, swirl(ang + u_clock*0.01, u_clock*0.5 + 40.0, 90.0))*(0.4 + wave);\n }\n"
+			+ " col += u_air*rim*(0.22 + 2.6*pow(1.0 - z, 4.0)*glow);\n"
+			// a thunderstorm on the night side, now and then
+			+ " if(u_storm > 0.0){\n"
+			+ "  float k = floor(u_clock*0.9), h = hash(vec2(k, 3.0)), s = fract(u_clock*0.9);\n"
+			+ "  vec2 at = vec2(hash(vec2(k, 5.0)) - 0.5, hash(vec2(k, 8.0)) - 0.5)*1.5;\n"
+			+ "  float bolt = step(0.4, h)*exp(-s*7.0)*(0.6 + 0.4*sin(s*70.0))*exp(-dot(p - at, p - at)*60.0);\n"
+			+ "  col += (u_air + 0.06)*bolt*(1.0 - day)*(0.3 + 5.0*t)*u_storm;\n }\n"
 			+ " col = col*u_look.w + u_night;\n"
 			+ " float edge = clamp((1.0 - r)/u_look.x + 0.5, 0.0, 1.0);\n"
 			// a thin shell of air that glows past the edge
 			+ " float out0 = max(r - 1.0, 0.0);\n"
-			+ " vec3 shell = u_air*(2.6*exp(-out0/0.007) + 0.16*exp(-out0/0.03))*smoothstep(-0.35, 0.6, dot(p/max(r, 0.001), u_light.xy)*0.9)*u_look.w;\n"
+			+ " vec3 shell = u_air*(2.6*exp(-out0/(0.003 + 0.0055*glow))*glow + 0.16*exp(-out0/0.03)*(0.5 + glow*0.5))*smoothstep(-0.35, 0.6, dot(p/max(r, 0.001), u_light.xy)*0.9)*u_look.w;\n"
+			+ " shell += (u_hi + u_air)*bead*1.5*exp(-abs(r - 1.0)/0.004)*u_look.w;\n"
 			+ " shell *= 1.0 - smoothstep(1.10, 1.17, r);\n"
-			+ " float a = edge;\n vec3 pre = col*edge + shell*(1.0 - edge);\n"
+			+ " float a = edge;\n vec3 pre = col*edge + shell*(1.0 - edge) + (u_hi + u_air)*bead*1.5*exp(-abs(r - 1.0)/0.004)*edge*u_look.w;\n"
 			+ " if(u_ring.y > 0.0){\n"
 			+ "  vec2 g = vec2(q.x, q.y/u_ring.z);\n"
-			+ "  float d = band(length(g));\n"
+			+ "  float gr = length(g), d = band(gr);\n"
 			+ "  vec3 at = vec3(q.x, q.y, -g.y*cosT);\n"
 			+ "  float back = dot(at, l);\n"
 			+ "  float dark = back < 0.0 ? smoothstep(0.96, 1.02, length(at - l*back)) : 1.0;\n"
 			+ "  vec3 rc = (u_dust*(0.25 + 0.75*d)*(0.16 + 0.6*abs(dot(l, up)))*dark)*u_look.w + u_night*0.6;\n"
+			// the dust goes round in clumps, and pieces of ice in it catch the light
+			+ "  if(d > 0.0){\n"
+			+ "   float ga = atan(g.y, g.x), w = 0.30/(gr*sqrt(gr));\n"
+			+ "   float c = orbit(ga, gr*16.0, w, 18.0)*0.6 + orbit(ga, gr*55.0 + 90.0, w, 40.0)*0.4;\n"
+			+ "   rc *= 0.30 + 4.2*c*c;\n"
+			+ "   float lane = floor(gr*70.0), sa = (ga - u_clock*0.30/pow(lane/70.0, 1.5))*0.1591549*260.0;\n"
+			+ "   vec2 id = vec2(mod(floor(sa), 260.0), lane), o = vec2(fract(sa), fract(gr*70.0)) - 0.5;\n"
+			+ "   float h = hash(id + 11.0);\n"
+			+ "   float glint = step(0.90, h)*pow(0.5 + 0.5*sin(u_clock*(1.5 + 3.0*hash(id)) + h*900.0), 6.0)*max(1.0 - dot(o, o)*5.0, 0.0);\n"
+			+ "   rc += u_dust*glint*dark*8.0*u_look.w;\n  }\n"
 			+ "  d *= 0.92;\n"
 			+ "  if(q.y < 0.0){ pre = rc*d + pre*(1.0 - d); a = d + a*(1.0 - d); }\n"
 			+ "  else { pre = pre + rc*d*(1.0 - a); a = a + d*(1.0 - a); }\n }\n"
@@ -121,10 +158,25 @@ public class SkyBodies {
 			+ " gl_FragColor = vec4(film*v_color.a, a*v_color.a);\n}";
 
 	/** a black hole or a comet: a picture in grey that glows in the galaxy's colours, the hottest parts paler */
-	private static final String GLOW = "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
-			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform vec3 u_deep;\nuniform vec3 u_hot;\n"
+	private static final String GLOW = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
+			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform sampler2D u_where;\nuniform vec3 u_deep;\nuniform vec3 u_hot;\nuniform float u_comet;\n" + FLOW
 			+ "void main(){\n"
-			+ " vec4 t = texture2D(u_texture, v_uv);\n"
+			+ " vec4 t = texture2D(u_texture, v_uv);\n float k;\n"
+			+ " if(u_comet > 0.5){\n"		// gas streams down the tail, the head flickers
+			+ "  float x = v_uv.x - 0.0833, s = max(x, 0.0)*1.09, y = (v_uv.y - 0.5)*0.5;\n"
+			+ "  float v = (y - 0.15*pow(s, 1.7))/(0.012 + 0.13*pow(s, 0.85));\n"
+			+ "  float c = swirl(v*1.3, sqrt(s)*11.0 - u_clock*1.0, 12.0)*0.65 + swirl(v*1.3 + 1.0, sqrt(s)*26.0 - u_clock*2.0, 23.0)*0.35;\n"
+			+ "  float head = exp(-length(vec2(x, y))*45.0);\n"
+			+ "  k = mix(0.4 + 2.3*c*c, 0.8 + 0.45*swirl(0.0, u_clock*3.0, 8.0), head);\n"
+			+ " } else {\n"				// where on the disc this is: the dust there circles, with two hot knots in it
+			+ "  vec3 w = texture2D(u_where, v_uv).rgb;\n"
+			+ "  float a = atan(w.g - 0.5, w.r - 0.5), rad = 2.0 + w.b*11.0, sp = 3.6/(rad*sqrt(rad));\n"
+			+ "  float c = orbit(a, rad*2.2, sp, 9.0)*0.55 + orbit(a, rad*7.0 + 50.0, sp, 26.0)*0.45;\n"
+			+ "  float far = (rad - 3.6)*1.3;\n"
+			+ "  float knot = pow(0.5 + 0.5*cos(a - u_clock*0.55), 14.0) + 0.6*pow(0.5 + 0.5*cos(a - u_clock*0.43 - 2.4), 22.0);\n"
+			+ "  k = 0.35 + 2.5*c*c + 0.75*knot*exp(-far*far);\n"
+			+ "  k = mix(0.9, k, smoothstep(0.38, 0.48, length(w.rg - 0.5)));\n }\n"		// calm where two views of the disc meet
+			+ " t.r *= k;\n t.r = 1.25*t.r/(1.0 + 0.62*t.r);\n"
 			+ " gl_FragColor = vec4(mix(u_deep, u_hot, t.r*t.r)*t.r*v_color.r, t.a)*v_color.a;\n}";
 
 	/** one thing in the sky; sizes and places in screen widths (r, x) and screen heights (y) */
@@ -145,14 +197,14 @@ public class SkyBodies {
 	private static AssetManager owner;
 
 	private final Texture[] maps = new Texture[MAPS.length];
-	private final Texture rings, hole, comet;
+	private final Texture rings, hole, where, comet;
 	private final ShaderProgram shader, glow;
 	private final Body big = new Body();
 	private final IntArray deck = new IntArray();
 	private float nextBig = MathUtils.random(2f, 5f);
 	private boolean left = MathUtils.randomBoolean();
 	private int last = -1;
-	private float film, pace = 1f;
+	private float film, clock, pace = 1f;
 	private long lastFrame = -1;
 
 	/** queue the maps (once, with the game's other pictures) */
@@ -171,6 +223,9 @@ public class SkyBodies {
 		h.magFilter = TextureFilter.Linear;
 		am.load("res/sky/hole.png", Texture.class, h);
 		am.load("res/sky/comet.png", Texture.class, h);
+		TextureParameter w = new TextureParameter();
+		w.minFilter = w.magFilter = TextureFilter.Linear;
+		am.load("res/sky/hole-where.png", Texture.class, w);
 		TextureParameter r = new TextureParameter();
 		r.minFilter = r.magFilter = TextureFilter.Linear;
 		am.load("res/sky/ring.png", Texture.class, r);
@@ -181,6 +236,7 @@ public class SkyBodies {
 			maps[i] = am.get("res/sky/" + MAPS[i] + ".jpg", Texture.class);
 		rings = am.get("res/sky/ring.png", Texture.class);
 		hole = am.get("res/sky/hole.png", Texture.class);
+		where = am.get("res/sky/hole-where.png", Texture.class);
 		comet = am.get("res/sky/comet.png", Texture.class);
 		shader = compile(FRAG);
 		glow = compile(GLOW);
@@ -232,6 +288,7 @@ public class SkyBodies {
 	private void update(float dt, float pace) {
 		film = (film + dt) % 10f;
 		this.pace += (pace - this.pace)*Math.min(1f, dt*3f);		// something this big does not jerk
+		clock += dt*Math.min(1f, this.pace);		// what shimmers and circles also rests when the ship does
 		move(big, dt, this.pace);
 		if (!big.on && (nextBig -= dt*Math.min(1f, this.pace)) <= 0f) {
 			nextBig = MathUtils.random(8f, 20f);
@@ -268,6 +325,7 @@ public class SkyBodies {
 		left = !left;
 		Body b = big;
 		b.on = true;
+		clock = 0f;
 		b.kind = k;
 		b.ring = b.flat = 0f;
 		b.turn = MathUtils.random();
@@ -314,6 +372,11 @@ public class SkyBodies {
 			float[] deep = AIR[galaxy], hot = LIGHT[galaxy];
 			float d = even(deep), t = even(hot);
 			sb.setShader(glow);
+			where.bind(1);
+			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+			glow.setUniformi("u_where", 1);
+			glow.setUniformf("u_clock", clock);
+			glow.setUniformf("u_comet", big.kind == COMET ? 1f : 0f);
 			glow.setUniformf("u_deep", deep[0]*d*0.8f, deep[1]*d*0.8f, deep[2]*d*0.8f);
 			glow.setUniformf("u_hot", 0.4f + 0.6f*hot[0]*t, 0.4f + 0.6f*hot[1]*t, 0.4f + 0.6f*hot[2]*t);
 			sb.setColor(big.expo, 1f, 1f, alpha);
@@ -355,7 +418,11 @@ public class SkyBodies {
 		shader.setUniformf("u_look", 2f/r, k[9], k[10], b.expo);
 		shader.setUniformf("u_fine", k[11]);
 		shader.setUniformf("u_ring", b.ring > 0f ? 1.24f : 0f, b.ring, b.ring > 0f ? b.flat : 0.3f);
-		shader.setUniformf("u_light", b.lx, b.ly, b.lz);
+		// the sun creeps along, so that the shadows do too
+		float sway = (b.kind == GIANT ? 0.05f : 0.16f)*MathUtils.sin(clock*0.16f), c = (float) Math.cos(sway), n = (float) Math.sin(sway);
+		shader.setUniformf("u_light", b.lx*c - b.ly*n, b.lx*n + b.ly*c, b.lz);
+		shader.setUniformf("u_clock", clock);
+		shader.setUniformf("u_storm", b.kind == STORM ? 1f : 0f);
 		tinted("u_lo", k, 0, light, much, 1f);
 		tinted("u_hi", k, 3, light, much, 1f);
 		tinted("u_air", k, 6, air, 0.95f, 1f);

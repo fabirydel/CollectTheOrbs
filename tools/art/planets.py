@@ -6,7 +6,7 @@ Run from the repo root:  python3 tools/art/planets.py [NAME ...]
 import os, sys
 import numpy as np
 from PIL import Image
-from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_edt
 
 OUT = os.environ.get('SKY_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'res', 'sky')
 W, H = 2048, 1024
@@ -182,6 +182,7 @@ def hole():
             t = gaussian_filter(np.random.default_rng(90 + i).normal(0, 1, (fa * 4, 1024)), .8, mode='wrap').astype(F)
             s = s + .68 ** i * map_coordinates(t, [((ang + 5 * rad ** -.5 * 3) / (2 * np.pi) * fa * 4) % (fa * 4), (rad * fr) % 1024], order=1, mode='grid-wrap') * 2.6
         return s
+    where, best = np.zeros((3, m, n), F), np.zeros((m, n), F)
     seen = np.zeros((m, n), np.uint8)
     for _ in range(520):
         rr = np.sqrt((pos ** 2).sum(0))
@@ -201,11 +202,22 @@ def hole():
             dens = ss(2.6, 3.3, rad) * (1 - ss(6.5, 12, rad)) * np.clip(.62 + .5 * s, .05, 1.6) * on
             glow = dens * (3. / np.maximum(rad, 2.6)) ** 2.1 * (1 - .38 * hx / np.maximum(rad, 1))       # the side that comes toward us is brighter
             light[hit] += clear[hit] * glow
+            new_best = clear[hit] * ss(2.0, 3.0, rad) * (1 - ss(11, 13.2, rad)) * (.02 + dens)        # the piece of disc that is brightest here
+            top = new_best > best[hit]
+            at = np.stack([hx / rad * .5 + .5, hz / rad * .5 + .5, np.clip((rad - 2) / 11, 0, 1)])
+            for i in range(3):
+                where[i][hit] = np.where(top, at[i], where[i][hit])
+            best[hit] = np.maximum(best[hit], new_best)
             clear[hit] *= np.exp(-1.5 * dens)
         pos = new
         dead |= rr < 1.02
         pos[:, dead] = 1.
         vel[:, dead] = 0
+    # where on the disc every pixel looks (direction, distance), so that the game can let the dust circle
+    where = np.where(best > 0, where, np.stack([where[i][tuple(distance_transform_edt(best <= 0, return_distances=False, return_indices=True))] for i in range(3)]))
+    where = [gaussian_filter(w, 2.5) for w in where]
+    small = (np.dstack(list(where)) * 255 + .5).astype(np.uint8)[::2, ::2]
+    Image.fromarray(small).save(os.path.join(OUT, 'hole-where.png'), optimize=True)
     lum = light + .32 * gaussian_filter(light, 10) + .22 * gaussian_filter(light, 44) + .16 * gaussian_filter(light, 110)
     fade = 1 - ss(10.5, 13.4, np.hypot(x, y * 1.95))
     lum = (1 - np.exp(-1.35 * lum)) * fade
