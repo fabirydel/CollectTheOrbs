@@ -345,7 +345,7 @@ public class SkyBodies {
 		}
 		b.x = left ? shows - b.r : 1f - shows + b.r;
 		if (k == HOLE) {
-			b.r = MathUtils.random(2.1f, 2.6f);		// its shadow alone is nearly as wide as the screen
+			b.r = MathUtils.random(1.68f, 2.08f);		// its shadow alone covers most of the screen's width
 			b.x = left ? MathUtils.random(0.15f, 0.4f) : MathUtils.random(0.6f, 0.85f);
 			b.tilt = MathUtils.random(-18f, 18f);
 		} else if (k == COMET) {
