@@ -175,8 +175,9 @@ public class SkyBodies {
 			+ "  float far = (rad - 3.6)*1.3;\n"
 			+ "  float knot = pow(0.5 + 0.5*cos(a - u_clock*0.55), 14.0) + 0.6*pow(0.5 + 0.5*cos(a - u_clock*0.43 - 2.4), 22.0);\n"
 			+ "  k = 0.35 + 2.5*c*c + 0.75*knot*exp(-far*far);\n"
-			+ "  k = mix(0.9, k, smoothstep(0.38, 0.48, length(w.rg - 0.5)));\n }\n"		// calm where two views of the disc meet
+			+ "  k = mix(0.9, k, smoothstep(0.10, 0.46, length(w.rg - 0.5)));\n }\n"		// calm where two views of the disc meet
 			+ " t.r *= k;\n t.r = 1.25*t.r/(1.0 + 0.62*t.r);\n"
+			+ " t.r *= 1.0 + (hash(gl_FragCoord.xy + floor(u_clock*12.0)*1.7) - 0.5)*0.12;\n"		// film grain
 			+ " gl_FragColor = vec4(mix(u_deep, u_hot, t.r*t.r)*t.r*v_color.r, t.a)*v_color.a;\n}";
 
 	/** one thing in the sky; sizes and places in screen widths (r, x) and screen heights (y) */
@@ -344,8 +345,8 @@ public class SkyBodies {
 		}
 		b.x = left ? shows - b.r : 1f - shows + b.r;
 		if (k == HOLE) {
-			b.r = MathUtils.random(1.0f, 1.35f);
-			b.x = MathUtils.random(0.3f, 0.7f);
+			b.r = MathUtils.random(2.1f, 2.6f);		// its shadow alone is nearly as wide as the screen
+			b.x = left ? MathUtils.random(0.15f, 0.4f) : MathUtils.random(0.6f, 0.85f);
 			b.tilt = MathUtils.random(-18f, 18f);
 		} else if (k == COMET) {
 			b.r = MathUtils.random(1.7f, 2.1f);		// the length of its tail
