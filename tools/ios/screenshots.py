@@ -38,7 +38,7 @@ SCENES = {
 
 
 def start(out, work, **extra):
-    env = dict(os.environ, CTO_DEV_DIR=out, CTO_WORKDIR=work, CTO_IOS='1', **extra)
+    env = dict(os.environ, CTO_DEV_DIR=out, CTO_WORKDIR=work, CTO_IOS='1', CTO_NO_CONTROLS='1', **extra)
     subprocess.run([os.path.join(ROOT, 'tools', 'dev', 'desktop.sh'), 'start'], env=env, check=True)
 
 

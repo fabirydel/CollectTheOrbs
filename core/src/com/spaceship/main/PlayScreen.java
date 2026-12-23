@@ -1536,7 +1536,7 @@ public class PlayScreen implements Screen {
 					arrowRight.setPosition(Gdx.graphics.getWidth() - arrowRight.getWidth() - Gdx.graphics.getWidth() / 15, arrowRight.getHeight() * 1.5f + adHeight/2);
 				}
 				// the bottom arrows give way to the control overlays when those are shown
-				if(game.getMMS().controls != game.getMMS().ON && tutorial == null){
+				if(game.getMMS().controls != game.getMMS().ON && tutorial == null && !debugHideControls){
 					arrowLeft.draw(game.batch);
 					arrowRight.draw(game.batch);
 				}
@@ -1653,7 +1653,7 @@ public class PlayScreen implements Screen {
 				}
 	
 				// draw pads (behind the ship, so they never cover it)
-				if((game.getMMS().controls == game.getMMS().ON || tutorial != null) && state != DEAD && state != DEADLEAVING){
+				if(!debugHideControls && (game.getMMS().controls == game.getMMS().ON || tutorial != null) && state != DEAD && state != DEADLEAVING){
 					if(game.getMMS().language == game.getMMS().ON){
 						padVerticalLeft.draw(game.batch);
 						padVerticalRight.draw(game.batch);
@@ -2798,6 +2798,8 @@ public class PlayScreen implements Screen {
 		}
 	}
 
+	/** dev driver: leave the control overlay (and the arrows that replace it) out of screenshots */
+	public static boolean debugHideControls;
 	private boolean debugKeepAlive;
 
 	/** Test hook: keep the ship at full energy (dev driver). */

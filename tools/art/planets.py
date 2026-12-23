@@ -149,14 +149,147 @@ def giant():
     return v - .12 * ss(.9, 1.5, np.abs(lat)), .003 * v, 6
 
 
+def lava():
+    """a dark crust that has cracked; what glows in the cracks shares the map with the light and dark of the crust"""
+    r = np.random.default_rng(71)
+    q = warp(r, P, 2.2, .10)
+    plates = fbm(r, q, 1.5, 8)
+    crack = sum(k * np.exp(-(noise(r, warp(r, P, f, .16 / f ** .5, 6), f) / w) ** 2) * ss(-.9, .9, noise(r, P, 1.7) + b)
+                for f, w, k, b in ((1.6, .075, 1, .5), (3.4, .085, .9, .25), (7, .10, .7, .1)))
+    pools = ss(1.35, 2.1, fbm(r, q, 1.3, 7))
+    hot = np.clip(np.maximum(crack, pools * (.55 + .2 * fbm(r, P, 9, 6))), 0, 1)
+    hot = np.clip(np.maximum(hot, .9 * gaussian_filter(hot, 5, mode='wrap')) + .35 * gaussian_filter(hot, 14, mode='wrap'), 0, 1)
+    h = .02 * plates + .012 * ridged(r, q, 4) - .035 * gaussian_filter(hot, 3)
+    # the lower third is the crust, all above it glows
+    return .54 * np.clip(.4 + .1 * plates + .06 * fbm(r, P, 8, 7, .65), 0, .7) + .62 * hot, h, 8
+
+
+def cracked():
+    """an ocean under ice: smooth and pale, crossed by long dark lines"""
+    r = np.random.default_rng(83)
+    q = warp(r, P, 1.2, .07, 6)
+    lines, ridge = 0, 0
+    for i in range(46):
+        n = r.normal(0, 1, 3)
+        n = n / np.linalg.norm(n)
+        off, w = r.uniform(-.75, .75), r.uniform(.0022, .008)
+        d = np.tensordot(n.astype(F), q, 1) - off
+        on = ss(-.4, .5, noise(r, P, 1.3) + r.uniform(-.3, .5)) * r.uniform(.3, 1)
+        lines = np.maximum(lines, on * np.exp(-(d / w) ** 2))
+        ridge = ridge + on * (np.exp(-((np.abs(d) - w * .8) / (w * .45)) ** 2) - .8 * np.exp(-(d / (w * .4)) ** 2))
+    chaos = ss(.7, 1.5, fbm(r, q, 1.4, 8))
+    h = .0065 * np.clip(ridge, -1.5, 1.5) + .006 * fbm(r, P, 3, 9, .6) + .012 * chaos * ridged(r, P, 9, 5)
+    tone = np.zeros((H, W), F)
+    craters(r, 60, .006, .035, h, tone)
+    return .74 - .42 * lines - .25 * chaos + .05 * fbm(r, P, 4, 9, .65) + .2 * tone, h, 9
+
+
+def canyons():
+    """a dry world cut by branching valleys, with fields of dunes in the plains"""
+    r = np.random.default_rng(96)
+    q = warp(r, P, 1.6, .16)
+    high = fbm(r, q, 1.1, 9, .5)
+    net = np.maximum(ss(.55, 1.0, 1 - np.abs(noise(r, warp(r, P, 1.8, .22, 7), 1.9)) * 4), .8 * ss(.5, 1, 1 - np.abs(noise(r, warp(r, P, 4, .10, 6), 4.6)) * 4) * ss(-.2, .8, high))
+    steps = .5 * high + .25 * np.round(high * 3) / 3
+    dunes = np.sin((q[0] * 95 + q[1] * 40 + 5 * fbm(r, P, 3, 4))) * ss(.2, 1, -high)
+    h = .035 * steps - .05 * net + .0022 * dunes + .002 * fbm(r, P, 28, 5, .7)
+    tone = np.zeros((H, W), F)
+    craters(r, 350, .005, .05, h, tone)
+    return .5 + .17 * high - .2 * net + .05 * dunes + .05 * np.sin(high * 16) + .05 * fbm(r, P, 6, 8, .65), h, 8
+
+
+def maria():
+    """a moon of two halves: dark plains of old lava, and bright highlands with rays"""
+    r = np.random.default_rng(107)
+    h = .010 * fbm(r, P, 2, 9, .6)
+    tone = np.zeros((H, W), F)
+    craters(r, 5200, .005, .13, h, tone)
+    sea = ss(.0, .35, fbm(r, warp(r, P, 1.6, .2), .9, 8, .5))
+    h = h * (1 - .82 * sea) + .012 * ridged(r, warp(r, P, 2, .1), 1.6, 6) * sea * .5
+    craters(r, 700, .004, .03, h, tone)
+    return .66 - .42 * sea + .06 * fbm(r, P, 3, 9, .65) + tone * 1.1, h, 9
+
+
+def eyes():
+    """a giant of turbulent bands with great storms, like eyes, along them"""
+    r = np.random.default_rng(118)
+    g = np.random.default_rng(15)
+    jets = sum(a * np.sin(lat * k + p) for k, a, p in zip((5, 9, 17), (2.2, 1.5, .8), g.uniform(0, 6.3, 3)))
+    q, la = flow(r, jets, .11, 3.2, 40, 0)
+    band = sum(a * np.sin(la * k + p) for k, a, p in zip((5, 8, 15, 27, 48, 80), (.5, .45, .36, .28, .18, .1), g.uniform(0, 6.3, 6)))
+    v = .52 + .2 * band + .09 * fbm(r, stretch(q, 3), 2.5, 9, .64)
+    for lo, a, R, k in ((.8, -.38, .23, -.2), (3.1, .30, .12, .28), (4.4, -.62, .085, .3), (5.3, .62, .07, .26), (2.2, -.2, .06, .24)):
+        x, y = (lon - lo + np.pi) % (2 * np.pi) - np.pi, lat - a
+        d = np.hypot(x * np.cos(a) * .62, y) / R
+        turn = np.arctan2(y, x * .62) + 5.5 * np.exp(-d * .9)
+        rings = .5 + .5 * np.sin(d * 9 + 2 * turn + .5 * fbm(r, P, 6, 5))
+        inside = 1 - ss(.75, 1.25, d)
+        v = v * (1 - inside) + inside * (.5 + k * (1 - .5 * d) + .10 * rings) + .12 * np.exp(-((d - 1.2) / .16) ** 2)
+    return v - .12 * ss(.9, 1.5, np.abs(lat)), .003 * v, 6
+
+
 def ring():
-    """across the ring, inside to outside: how much light it holds back"""
+    """across a ring, inside to outside: how much light it holds back. Every four rows are another ring"""
     r = np.random.default_rng(7)
     x = np.linspace(0, 1, 1024)
-    n = sum(.62 ** i * np.interp(x * 7 * 2 ** i, np.arange(1200), r.normal(0, 1, 1200)) for i in range(7))
-    v = np.interp(x, (0, .02, .22, .27, .4, .62, .645, .655, .7, .715, .93, .95, 1), (0, .1, .22, .62, .8, .74, .7, .05, .04, .5, .42, .12, 0))
-    v = np.clip(v * (1 + .3 * n), 0, 1) * (1 - .9 * np.exp(-((x - .87) / .004) ** 2))
-    Image.fromarray((np.repeat(v[None], 4, 0) * 255).astype(np.uint8)).convert('RGB').save(os.path.join(OUT, 'ring.png'))
+
+    def grit(k, f=7):
+        return 1 + k * sum(.62 ** i * np.interp(x * f * 2 ** i, np.arange(1200), r.normal(0, 1, 1200)) for i in range(7))
+    lines = lambda *at: sum(a * np.exp(-((x - c) / w) ** 2) for c, w, a in at)
+    rows = [np.interp(x, (0, .02, .22, .27, .4, .62, .645, .655, .7, .715, .93, .95, 1), (0, .1, .22, .62, .8, .74, .7, .05, .04, .5, .42, .12, 0)) * grit(.3) * (1 - .9 * np.exp(-((x - .87) / .004) ** 2)),
+            lines((.12, .006, .4), (.24, .004, .35), (.31, .005, .45), (.45, .009, .5), (.58, .004, .3), (.93, .018, .8)) + .03 * grit(.3),        # a few thin threads
+            np.interp(x, (0, .05, .5, .95, 1), (0, .55, .7, .5, 0)) * grit(.22, 11),                                                          # one broad sheet
+            np.interp(x, (0, .3, .32, .42, .44, .56, .58, .8, .82, .97, 1), (0, .02, .7, .75, .02, .02, .6, .55, .03, .2, 0)) * grit(.3),      # three bands
+            np.interp(x, (0, .1, .75, .8, .84, .88, 1), (0, .08, .2, .75, .8, .1, 0)) * grit(.35),                                            # haze with a bright rim
+            np.interp(x, (0, .03, .2, .23, .3, .33, .6, .63, .7, .73, .97, 1), (0, .75, .7, .03, .03, .5, .6, .04, .04, .4, .3, 0)) * grit(.3),
+            np.clip(.42 + .5 * np.sin(x ** 1.5 * 75), 0, 1) * np.interp(x, (0, .05, .9, 1), (0, .8, .6, 0)) * grit(.2),                         # grooves
+            np.interp(x, (0, .55, .6, .9, .95, 1), (0, .0, .8, .6, .1, 0)) * grit(.3)]                                                        # far out, with a wide gap
+    v = np.repeat(np.clip(np.stack(rows), 0, 1), 4, 0)
+    Image.fromarray((v * 255).astype(np.uint8)).convert('RGB').save(os.path.join(OUT, 'ring.png'))
+
+
+def asteroid(name, seed, shape, lumps):
+    """a mountain that flies: its outline and which way every piece of it faces (red, green), its hollows (blue)"""
+    r = np.random.default_rng(seed)
+    n = 1024
+    x, y = [a.astype(F) for a in np.meshgrid((np.arange(n) + .5) / n * 2 - 1, 1 - (np.arange(n) + .5) / n * 2)]
+    ground = 1 + lumps * norm(noise(r, P, .9) + .5 * noise(r, P, 1.8)) * .8 + .035 * fbm(r, P, 3, 8, .55) - .05 * np.abs(fbm(r, P, 1.6, 4))
+    tone = np.zeros((H, W), F)
+    dents = np.zeros((H, W), F)
+    craters(r, 330, .02, .4, dents, tone)
+    ground = ground + .5 * gaussian_filter(dents, 1.5)
+    ground = ground / np.sqrt(((P / np.array(shape, F)[:, None, None]) ** 2).sum(0))
+    ground = np.pad(ground, ((0, 0), (0, 1)), mode='wrap')
+    alive, far = np.arange(n * n), np.full(n * n, np.nan, F)
+    before = np.full(n * n, -1, F)
+    X, Y, step = x.ravel(), y.ravel(), .012
+    for z in np.arange(1.3, -1.3, -step):                        # look straight in, layer by layer, until the ground is reached
+        px, py = X[alive], Y[alive]
+        l = np.sqrt(px * px + py * py + z * z) + 1e-6
+        u = np.arctan2(px, z) / (2 * np.pi) % 1 * W
+        v = (.5 - np.arcsin(py / l) / np.pi) * H - .5
+        over = map_coordinates(ground, [np.clip(v, 0, H - 1), u], order=1, prefilter=False) * .74 - l
+        hit = over > 0
+        far[alive[hit]] = z + step * over[hit] / (over[hit] - before[hit] + 1e-6)
+        alive, before = alive[~hit], over[~hit]
+    z = far.reshape(n, n)
+    a = np.isfinite(z)
+    idx = distance_transform_edt(~a, return_distances=False, return_indices=True)
+    z = z[tuple(idx)]
+    z = gaussian_filter(z, 1.1)
+    gx, gy = np.gradient(z, axis=1) * n / 2, -np.gradient(z, axis=0) * n / 2
+    l = np.sqrt(gx ** 2 + gy ** 2 + 1)
+    hollow = np.clip(.5 + (z - gaussian_filter(z, 26)) * 7, 0, 1)
+    out = np.dstack([-gx / l * .5 + .5, -gy / l * .5 + .5, hollow, np.clip(gaussian_filter(a.astype(F), .8) * 1.4 - .2, 0, 1)])
+    Image.fromarray((out * 255 + .5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
+
+
+def boulder():
+    asteroid('boulder', 5, (1.12, .86, .9), .16)
+
+
+def shard():
+    asteroid('shard', 12, (1.28, .62, .66), .20)
 
 
 def hole():
@@ -257,7 +390,7 @@ def comet():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'ring', 'hole', 'comet'):
+    for name in sys.argv[1:] or ('rock', 'dust', 'ice', 'storm', 'giant', 'lava', 'cracked', 'canyons', 'maria', 'eyes', 'ring', 'boulder', 'shard', 'hole', 'comet'):
         out = globals()[name]()
         if out:
             tone, h, k = out
