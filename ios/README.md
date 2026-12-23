@@ -40,7 +40,7 @@ Needs the Apple account:
 In the project:
 - [ ] App Store link in the shared message (`IOSLauncher.storeUrl`) once the app has a page
 - [x] iPhone screenshots: `store/ios/screenshots/` (6.9", 1320 x 2868). `python3 tools/ios/screenshots.py` takes new ones to choose from
-- [ ] Licence check of the galaxy and background art
+- [x] Licence check of the galaxy art: its source was unknown, so all ten galaxies are drawn by `tools/art/galaxies.py`
 - [ ] Ads and the "Remove ads" purchase (left out for now, see `hasAds`): there are no current RoboVM bindings for AdMob
 - [ ] In the simulator: finish a run, tap the trophy (Game Center must open, or a message explain why not), turn the music on
 - [ ] On a real iPhone: vibration (short pulses, and the rumble that builds before each speed-up)

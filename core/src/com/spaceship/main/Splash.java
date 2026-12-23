@@ -134,8 +134,8 @@ public class Splash implements Screen{
 		game.assetManager.load("res/bgs/bgsPrice2.png", Texture.class);
 		switch(galaxySelected){
 		case 0:
-			game.assetManager.load("res/bgs/bgBlack1.png", Texture.class);
-			game.assetManager.load("res/bgs/bgBlack2.png", Texture.class);
+			game.assetManager.load("res/bgs/bgBlack1.jpg", Texture.class);
+			game.assetManager.load("res/bgs/bgBlack2.jpg", Texture.class);
 			break;
 		case 1:
 			game.assetManager.load("res/bgs/bgBrownDark1.jpg", Texture.class);
