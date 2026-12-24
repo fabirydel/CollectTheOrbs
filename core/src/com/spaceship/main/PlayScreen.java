@@ -575,6 +575,7 @@ public class PlayScreen implements Screen {
 			director.reset();
 			speedFx.reset();
 			chargeSoundStarted = false;
+			com.spaceship.handlers.SkyBodies.clear();
 			velocityBg = 350;
 			velocityBall = 350;
 
@@ -1535,7 +1536,7 @@ public class PlayScreen implements Screen {
 					arrowRight.setPosition(Gdx.graphics.getWidth() - arrowRight.getWidth() - Gdx.graphics.getWidth() / 15, arrowRight.getHeight() * 1.5f + adHeight/2);
 				}
 				// the bottom arrows give way to the control overlays when those are shown
-				if(game.getMMS().controls != game.getMMS().ON && tutorial == null){
+				if(game.getMMS().controls != game.getMMS().ON && tutorial == null && !debugHideControls){
 					arrowLeft.draw(game.batch);
 					arrowRight.draw(game.batch);
 				}
@@ -1652,7 +1653,7 @@ public class PlayScreen implements Screen {
 				}
 	
 				// draw pads (behind the ship, so they never cover it)
-				if((game.getMMS().controls == game.getMMS().ON || tutorial != null) && state != DEAD && state != DEADLEAVING){
+				if(!debugHideControls && (game.getMMS().controls == game.getMMS().ON || tutorial != null) && state != DEAD && state != DEADLEAVING){
 					if(game.getMMS().language == game.getMMS().ON){
 						padVerticalLeft.draw(game.batch);
 						padVerticalRight.draw(game.batch);
@@ -2602,6 +2603,7 @@ public class PlayScreen implements Screen {
 		bgs2.draw(game.batch);
 		// twinkling star layers, dust and shooting stars over the picture; they keep drifting while it stands still
 		float bgScroll = state == PLAY ? backgroundSpeed(velocityBg) : 0f;
+		// planets and moons drift by in front of the stars
 		starfield.setGalaxy(galaxySelected);
 		starfield.update(Gdx.graphics.getDeltaTime(), bgScroll);
 		starfield.warp = state == PLAY ? speedFx.backgroundBoost() : 0f;
@@ -2611,6 +2613,10 @@ public class PlayScreen implements Screen {
 		if(deathTime < 0.8f) strain = Math.max(strain, 1f - deathTime/0.8f);
 		com.spaceship.handlers.Bloom.fringe = strain;
 		starfield.draw(game.batch, bgs1.getColor().a);
+		// their pace lies between the picture's and the orbs': the picture moves by pixels, which alone would be a crawl on a tall screen
+		float orbShare = state == PLAY ? 0.09f*fxy(velocityBg)*(1f + 1.6f*speedFx.backgroundBoost()) : 0f;
+		com.spaceship.handlers.SkyBodies.draw(game.batch, game.assetManager, galaxySelected,
+				(bgScroll + orbShare)/Gdx.graphics.getHeight(), bgs1.getColor().a);
 		if(state == PLAY){
 			// move the separator: speed follows the orbs' speed, frame-rate independent
 			currentBgY -= bgScroll*Gdx.graphics.getDeltaTime();
@@ -2794,6 +2800,8 @@ public class PlayScreen implements Screen {
 		}
 	}
 
+	/** dev driver: leave the control overlay (and the arrows that replace it) out of screenshots */
+	public static boolean debugHideControls;
 	private boolean debugKeepAlive;
 
 	/** Test hook: keep the ship at full energy (dev driver). */

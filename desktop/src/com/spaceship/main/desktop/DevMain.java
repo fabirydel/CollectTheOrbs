@@ -43,6 +43,7 @@ public class DevMain extends Main {
 			com.spaceship.handlers.Bloom.DEV_KEEP = true;		// dev driver: big sizes draw slowly, keep the glow all the same
 		if (System.getenv("CTO_NO_BLOOM") != null)
 			com.spaceship.handlers.Bloom.ENABLED = false;		// dev driver: compare with and without the glow pass
+		com.spaceship.main.PlayScreen.debugHideControls = System.getenv("CTO_NO_CONTROLS") != null;		// dev driver: screenshots without the control overlay
 		harness.speedHook = v -> { if (getPS() == null) return; if (v == -1) getPS().debugCharge(); else if (v == -2) getPS().debugKeepAlive(true); else if (v == -3) getPS().debugItem(); else getPS().debugSetTier(v); };
 	}
 

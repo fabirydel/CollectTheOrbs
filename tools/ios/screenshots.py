@@ -26,18 +26,19 @@ def shots(n, gap):
     return [c for i in range(1, n + 1) for c in ('shot %d' % i, 'wait %d' % gap)]
 
 
+# "sky KIND Y" brings up a planet, black hole and so on, so that every picture of a run has one
 # name: (galaxy 0..9, ship 0..74, power-ups held, commands after the main menu shows)
 SCENES = {
-    'menu': (5, 25, None, ['shot menu', 'tap 109 494', 'wait 8000', 'shot ships']),
+    'menu': (5, 25, None, ['shot menu1', 'wait 1500', 'shot menu2', 'wait 1500', 'shot menu3', 'tap 109 494', 'wait 8000', 'shot ships']),
     'galaxies': (8, 25, None, ['tap 163 595', 'wait 8000', 'shot galaxies']),
-    'blue': (7, 20, '2,4,9', PLAY + SMOOTH + shots(6, 450)),
-    'red': (5, 73, '3,4,9', PLAY + SMOOTH[:1] + ['tap 224 900'] + SMOOTH[1:] + shots(6, 450)),
-    'gold': (9, 46, '9,4,2', PLAY + SMOOTH + ['tap 224 680', 'wait 700'] + shots(6, 450)),
+    'blue': (7, 20, '2,4,9', PLAY + SMOOTH + ['sky storm 0.66'] + shots(6, 450)),
+    'red': (5, 73, '3,4,9', PLAY + SMOOTH[:1] + ['tap 224 900'] + SMOOTH[1:] + ['sky hole 0.7'] + shots(6, 450)),
+    'gold': (9, 46, '9,4,2', PLAY + SMOOTH + ['tap 224 680', 'wait 700', 'sky ice 0.66'] + shots(6, 450)),
 }
 
 
 def start(out, work, **extra):
-    env = dict(os.environ, CTO_DEV_DIR=out, CTO_WORKDIR=work, CTO_IOS='1', **extra)
+    env = dict(os.environ, CTO_DEV_DIR=out, CTO_WORKDIR=work, CTO_IOS='1', CTO_NO_CONTROLS='1', **extra)
     subprocess.run([os.path.join(ROOT, 'tools', 'dev', 'desktop.sh'), 'start'], env=env, check=True)
 
 

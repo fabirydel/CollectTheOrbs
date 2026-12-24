@@ -214,6 +214,7 @@ public class Splash implements Screen{
 		game.assetManager.load("res/shapes/lightningBlue.png", Texture.class);
 		game.assetManager.load("res/shapes/lightningRed.png", Texture.class);
 		com.spaceship.handlers.Fx.load(game.assetManager);
+		com.spaceship.handlers.SkyBodies.load(game.assetManager);
 		com.spaceship.handlers.EnergyBar.load(game.assetManager);
 		com.spaceship.handlers.ShipPlume.load();
 
@@ -297,6 +298,7 @@ public class Splash implements Screen{
 	@Override
 	public void render(float delta) {
 		if(game.assetManager.update()){
+			com.spaceship.handlers.SkyBodies.init(game.assetManager);
 			game.setMMS(new MainMenuScreen(game));
 			game.setPS(new PlayScreen(game));
 			game.setScreen(game.getMMS());
