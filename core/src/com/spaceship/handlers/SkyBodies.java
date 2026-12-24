@@ -30,12 +30,14 @@ public class SkyBodies {
 	public static boolean ENABLED = true;
 
 	private static final int ROCK = 0, DUST = 1, ICE = 2, STORM = 3, GIANT = 4, LAVA = 5, CRACKED = 6, CANYONS = 7, MARIA = 8, EYES = 9,
-			BOULDER = 10, SHARD = 11, STATION = 12, HOLE = 13, PULSAR = 14, SUN = 15, ECLIPSE = 16, KINDS = 17;
+			BOULDER = 10, SHARD = 11, STATION = 12, HOLE = 13, SUN = 14, ECLIPSE = 15, KINDS = 16;
 	/** maps drawn by tools/art/planets.py */
 	private static final String[] MAPS = { "rock", "dust", "ice", "storm", "giant", "lava", "cracked", "canyons", "maria", "eyes" };
 	private static final String[] STONES = { "boulder", "shard", "station" };
 	/** made of light, each with a shader of its own */
-	private static final String[] LIGHTS = { "pulsar", "sun", "eclipse" };
+	private static final String[] LIGHTS = { "sun", "eclipse" };
+	/** how fast they go by, against the pace of the sky: raise or lower this to change them all */
+	private static final float PACE = 0.667f;
 	private static final int RINGS = 8;		// how many different ones ring.png holds
 	/** per kind: dark ground, light ground, air, how rough, how soft the edge of the night is, how much fine detail close up */
 	private static final float[][] LOOK = {
@@ -66,7 +68,7 @@ public class SkyBodies {
 	/** the bodies each galaxy is known for, and those that seldom stray into it */
 	private static final int[][] HOME = {
 			{ ROCK, MARIA, BOULDER, SHARD }, { DUST, CANYONS, GIANT }, { EYES, CANYONS, DUST }, { LAVA, ROCK, SUN }, { STORM, GIANT, CRACKED },
-			{ EYES, CRACKED, PULSAR }, { ICE, CRACKED, STORM }, { LAVA, PULSAR, BOULDER, SHARD }, { STORM, ICE, MARIA }, { GIANT, EYES, DUST, SUN } };
+			{ EYES, CRACKED, GIANT }, { ICE, CRACKED, STORM }, { LAVA, SUN, BOULDER, SHARD }, { STORM, ICE, MARIA }, { GIANT, EYES, DUST, SUN } };
 	private static final int[][] STRANGE = {
 			{}, { ICE, CRACKED, STORM }, { ICE, STORM }, { ICE, CRACKED, STORM }, { LAVA, SUN },
 			{ LAVA, DUST }, { LAVA, DUST, CANYONS, SUN }, { ICE, STORM }, { LAVA, DUST, SUN }, { ICE, LAVA } };
@@ -223,7 +225,7 @@ public class SkyBodies {
 			+ " gl_FragColor = vec4(film*k.a + lamp, k.a)*v_color.a;\n}";
 
 	/** what the four bodies of light share; p runs from -1 to 1 across the drawn square, y up */
-	private static final String BEAM = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
+	private static final String STAR = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
 			+ "varying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\nuniform vec3 u_deep;\nuniform vec3 u_hot;\nuniform vec3 u_night;\n"
 			+ "uniform vec4 u_form;\n"		// cos and sin of its tilt, how flat or how far along, turn
 			+ FLOW
@@ -234,26 +236,8 @@ public class SkyBodies {
 			+ " return vec4(c, max(a, min(max(c.r, max(c.g, c.b))*1.1, 1.0)))*v_color.a;\n}\n"		// covers what is behind it, or a bright galaxy would turn white
 			+ "void main(){\n vec2 p = vec2(v_uv.x*2.0 - 1.0, 1.0 - v_uv.y*2.0);\n vec2 q = vec2(p.x*u_form.x + p.y*u_form.y, p.y*u_form.x - p.x*u_form.y);\n";
 
-	/** a pulsar: a tiny fierce star that sweeps two beams around, in a cloud that it blows away in waves */
-	private static final String PULSAR_LIGHT = BEAM
-			+ " float r = length(q), w = u_clock*1.25, frame = 1.0 - smoothstep(0.7, 1.0, r);\n"
-			+ " vec3 b = vec3(cos(w)*0.86, 0.51, sin(w)*0.86);\n"		// the beams lean away from the axis, so they sweep over a cone
-			+ " float len = length(b.xy);\n vec2 d = b.xy/len;\n"
-			+ " float along = dot(q, d), across = abs(q.x*d.y - q.y*d.x), s = abs(along);\n"
-			+ " float wide = 0.006 + 0.075*s, k = across/wide;\n"
-			+ " float dust = 0.55 + 0.9*swirl(k*sign(along)*0.8, s*9.0 - u_clock*2.2, 14.0);\n"
-			+ " float toward = 0.5 + 0.5*b.z*sign(along);\n"		// the one that points at us is the brighter
-			+ " float beam = (exp(-k*k*1.6) + 0.35*exp(-k*k*0.25))*exp(-s*1.9/len)*dust*(0.25 + 0.9*toward)*smoothstep(0.0, 0.05, s);\n"
-			+ " vec2 g = vec2(q.x, q.y/0.42);\n float e = length(g), ang = atan(g.y, g.x);\n"
-			+ " float wave = swirl(ang, e*7.0 - u_clock*0.45, 9.0)*0.6 + swirl(ang + e*2.0, e*19.0 - u_clock*0.9, 30.0)*0.4;\n"
-			+ " float cloud = pow(wave, 2.5)*exp(-e*2.6)*smoothstep(0.03, 0.25, e);\n"
-			+ " float flash = pow(abs(b.z), 10.0);\n"
-			+ " float star = exp(-r*(90.0 - 30.0*flash))*2.6 + 0.010*(1.0 + 1.3*flash)/(r + 0.012);\n"
-			+ " vec3 c = u_deep*(cloud*0.45 + beam*0.5) + u_hot*(beam*beam*0.8 + star*0.6);\n"
-			+ " gl_FragColor = film(c*v_color.r*frame, 0.0);\n}";
-
 	/** a sun that fills the sky: boiling cells, dark threads, and flames along its edge. Dim, as if through a dark glass */
-	private static final String SUN_LIGHT = BEAM
+	private static final String SUN_LIGHT = STAR
 			+ " q *= 1.4;\n float r = length(q), z = sqrt(max(1.0 - r*r, 0.0));\n"
 			+ " vec2 uv = vec2(atan(q.x, z + 0.0001)*0.1591549 + u_form.w, 0.5 - asin(clamp(q.y, -1.0, 1.0))*0.3183099);\n"
 			// the cells well up and drift apart; two copies take turns, so that it never ends
@@ -278,7 +262,7 @@ public class SkyBodies {
 			+ " gl_FragColor = film(mix(out0, col, edge)*v_color.r, edge);\n}";
 
 	/** an eclipse: a dark world slides past a sun, whose crown streams out behind it; light bursts through at the edge */
-	private static final String ECLIPSE_LIGHT = BEAM
+	private static final String ECLIPSE_LIGHT = STAR
 			+ " q *= 2.1;\n float r = length(q), ang = atan(q.y, q.x);\n"
 			+ " vec2 sun = vec2(u_form.z, 0.35*u_form.z);\n"		// where the sun has got to behind the world
 			+ " vec2 f = q - sun;\n float e = length(f), a2 = atan(f.y, f.x), o = max(e - 0.93, 0.0);\n"
@@ -331,7 +315,7 @@ public class SkyBodies {
 
 		float extent() { return kind == HOLE ? 0.5f : light() ? 1f : stone() ? 1.3f : ring > 0f ? ring + 0.02f : 1.2f; }
 		boolean stone() { return kind >= BOULDER && kind <= STATION; }
-		boolean light() { return kind >= PULSAR; }
+		boolean light() { return kind >= SUN; }
 		/** how far it reaches up and down, in screen heights */
 		float reach() {
 			float e = r*extent();
@@ -414,7 +398,7 @@ public class SkyBodies {
 	private final Texture[] maps = new Texture[MAPS.length], stones = new Texture[STONES.length];
 	private final Texture rings, hole, where, sun;
 	private final ShaderProgram shader, glow, stone;
-	private final ShaderProgram[] lights = { compile(PULSAR_LIGHT), compile(SUN_LIGHT), compile(ECLIPSE_LIGHT) };
+	private final ShaderProgram[] lights = { compile(SUN_LIGHT), compile(ECLIPSE_LIGHT) };
 	private final Body big = new Body();
 	private final IntArray forced = new IntArray();		// see debugShow
 	private final float[] odds = new float[KINDS];
@@ -541,7 +525,7 @@ public class SkyBodies {
 	private void move(Body b, float dt, float pace, float awake) {
 		if (!b.on)
 			return;
-		b.y -= b.speed*pace*dt;
+		b.y -= b.speed*PACE*pace*dt;
 		b.turn = (b.turn + b.spin*awake*dt + 1f) % 1f;
 		if (mate.on) {
 			mate.turn = (mate.turn + mate.spin*awake*dt + 1f) % 1f;
@@ -569,7 +553,7 @@ public class SkyBodies {
 			for (int i = 0; i < KINDS; i++) {
 				boolean rare = i == HOLE || i == ECLIPSE || i == STATION;
 				float o = rare ? 0.14f*Math.max(0, plain - 4) : in(HOME[galaxy], i) ? 3f : in(STRANGE[galaxy], i) ? 0.15f : 0.7f;		// the longer there was none, the likelier
-				if (i == last || i == before2 || i >= PULSAR && lights[i - PULSAR] == null)
+				if (i == last || i == before2 || i >= SUN && lights[i - SUN] == null)
 					o = 0f;
 				sum += odds[i] = o;
 			}
@@ -683,10 +667,6 @@ public class SkyBodies {
 			b.x = 0.1f + 0.8f*place;
 			b.spin *= 0.35f;
 			b.pale = MathUtils.random(1.05f, 1.35f);
-		} else if (k == PULSAR) {		// the star is small, its beams reach far beyond the screen
-			b.r = 1.3f + size;
-			b.x = 0.12f + 0.76f*place;
-			b.tilt = MathUtils.random(-65f, 65f);
 		} else if (k == SUN) {
 			b.r = (0.62f + 0.9f*size)*1.4f;
 			shows = 0.3f + 0.55f*place;		// never the whole screen: it is the brightest
@@ -715,7 +695,7 @@ public class SkyBodies {
 		b.lx = (left ? x : -x)*n;
 		b.ly = y*n;
 		b.lz = z*n;
-		b.expo = k == PULSAR ? 0.6f : k == SUN ? 0.36f : k == ECLIPSE ? 0.32f : k == HOLE ? 0.5f : z < -0.2f ? 0.42f : 0.27f;
+		b.expo = k == SUN ? 0.36f : k == ECLIPSE ? 0.32f : k == HOLE ? 0.5f : z < -0.2f ? 0.42f : 0.27f;
 		b.expo *= MathUtils.random(0.75f, 1.08f);
 		b.y = 1f + b.reach();
 		mate.on = false;
@@ -820,9 +800,9 @@ public class SkyBodies {
 
 	private static final float[] FIRE = { 1f, 0.42f, 0.10f };
 
-	/** a pulsar, a sun, another galaxy or an eclipse */
+	/** a sun or an eclipse */
 	private void light(SpriteBatch sb, Body b, float x, float y, float r, int galaxy, float alpha) {
-		ShaderProgram s = lights[b.kind - PULSAR];
+		ShaderProgram s = lights[b.kind - SUN];
 		if (s == null)
 			return;
 		// in the black galaxy, which lends no colour, a sun burns in its own
@@ -900,7 +880,7 @@ public class SkyBodies {
 
 	private static int kind(String what) {
 		int k = java.util.Arrays.asList(MAPS).indexOf(what), a = java.util.Arrays.asList(STONES).indexOf(what), l = java.util.Arrays.asList(LIGHTS).indexOf(what);
-		return k >= 0 ? k : a >= 0 ? BOULDER + a : l >= 0 ? PULSAR + l : HOLE;
+		return k >= 0 ? k : a >= 0 ? BOULDER + a : l >= 0 ? SUN + l : HOLE;
 	}
 
 	/** dev driver: bring up a kind (a name of MAPS, STONES or LIGHTS, or "hole") right now, y screen heights up; "ice~2" with a kind of weather, "giant+rock" with a moon */
