@@ -299,7 +299,14 @@ public class SkyBodies {
 		boolean stone() { return kind >= BOULDER && kind <= STATION; }
 		boolean light() { return kind >= PULSAR; }
 		/** how far it reaches up and down, in screen heights */
-		float reach() { return r*extent()*Gdx.graphics.getWidth()/Gdx.graphics.getHeight() + (kind == HOLE ? 0.12f : 0f); }
+		float reach() {
+			float e = r*extent();
+			if (kind < BOULDER) {		// only the part that is on the screen counts, or one that peeks in from the side would keep everyone waiting
+				float off = Math.max(0f, Math.max(-x, x - 1f));
+				e = (float) Math.sqrt(Math.max(0.01f, e*e - off*off));
+			}
+			return e*Gdx.graphics.getWidth()/Gdx.graphics.getHeight() + (kind == HOLE ? 0.12f : 0f);
+		}
 	}
 
 	private static SkyBodies sky;
@@ -472,7 +479,7 @@ public class SkyBodies {
 		if (sky == null)
 			return;
 		sky.big.on = false;
-		sky.nextBig = MathUtils.random(2f, 5f);
+		sky.nextBig = MathUtils.random(1f, 10f);
 		sky.pace = 0f;
 		sky.awake = 1f;
 	}
@@ -485,7 +492,7 @@ public class SkyBodies {
 		clock += dt*awake;		// what shimmers and circles also rests when the ship does
 		move(big, dt, pace, awake);
 		if (!big.on && (nextBig -= dt*awake) <= 0f) {
-			nextBig = MathUtils.random(8f, 20f);
+			nextBig = gap(vary(GAP));
 			spawnBig();
 		}
 	}
@@ -494,7 +501,7 @@ public class SkyBodies {
 		if (!b.on)
 			return;
 		b.y -= b.speed*pace*dt;
-		b.turn = (b.turn + b.spin*awake*dt) % 1f;
+		b.turn = (b.turn + b.spin*awake*dt + 1f) % 1f;
 		if (b.y < -b.reach())
 			b.on = false;
 	}
@@ -513,82 +520,112 @@ public class SkyBodies {
 		return last = deck.pop();
 	}
 
+	private static final int SIZE = 0, PLACE = 1, GAP = 2;
+	private final float[] before = { 0.5f, 0.5f, 0.5f };
+	private int sameSide;
+
+	/** 0 to 1, but never close to the last one: plain chance often looks like more of the same */
+	private float vary(int what) {
+		float v;
+		do
+			v = MathUtils.random();
+		while (Math.abs(v - before[what]) < 0.22f);
+		return before[what] = v;
+	}
+
+	/** seconds of empty sky: often short, now and then long */
+	private static float gap(float v) { return 1.5f + 32f*v*v; }
+
 	/** always larger than the screen is wide; shows: how far it reaches in from its side of the screen */
 	private void spawnBig() {
 		int k = next();
-		left = !left;
+		boolean side = MathUtils.randomBoolean();
+		if (side == left && ++sameSide > 2)		// not more than three times on the same side
+			side = !left;
+		if (side != left)
+			sameSide = 0;
+		left = side;
+		float size = vary(SIZE), place = vary(PLACE);
 		Body b = big;
 		b.on = true;
 		clock = 0f;
 		b.kind = k;
 		b.ring = b.flat = 0f;
 		b.turn = MathUtils.random();
-		b.spin = MathUtils.random(0.0015f, 0.003f);
+		b.spin = MathUtils.random(0.0008f, 0.005f)*(MathUtils.randomBoolean() ? 1f : -1f);
 		b.tilt = k == STORM ? MathUtils.random(-40f, 40f) : MathUtils.random(-180f, 180f);
 		b.pale = MathUtils.random(0.72f, 1.25f);
 		b.dark = MathUtils.random(0.4f, 1.8f);
 		b.warm = MathUtils.random(-0.16f, 0.16f);
 		b.flip = MathUtils.randomBoolean();
-		b.speed = MathUtils.random(1.05f, 1.25f);		// times the pace of the sky
-		float shows = MathUtils.random(0.55f, 0.8f);
-		b.r = MathUtils.random(0.8f, 1.15f);
+		b.speed = MathUtils.lerp(1.6f, 1f, size)*MathUtils.random(1f, 1.2f);		// times the pace of the sky; the largest take their time
+		float shows = 0.3f + 0.8f*place;		// from a limb at the edge to one that fills the width
+		b.r = 0.6f + 1.4f*size*size;
 		boolean gas = k == GIANT || k == EYES;
 		if (gas)
 			b.tilt = MathUtils.random(-30f, 30f);
 		// most giants have rings, and now and then another world: wide or narrow, seen from the edge or from high up, lying or standing
 		if (gas ? MathUtils.randomBoolean(0.8f) : k != STORM && k < MAPS.length && MathUtils.randomBoolean(0.2f)) {
-			b.r = MathUtils.random(0.62f, 0.8f);
+			b.r = 0.58f + 0.52f*size;
 			b.band = MathUtils.random(RINGS - 1);
 			b.inner = MathUtils.random(1.15f, 1.5f);
 			b.ring = Math.max(b.inner + 0.45f, MathUtils.random(1.7f, 2.5f));
-			b.flat = MathUtils.random(0.07f, 0.42f);
+			b.flat = MathUtils.random(0.05f, 0.5f);
 			b.tilt = MathUtils.random(8f, MathUtils.randomBoolean(0.3f) ? 80f : 32f)*(MathUtils.randomBoolean() ? 1f : -1f);
-			shows = MathUtils.random(0.5f, 0.7f);
+			shows = 0.3f + 0.6f*place;
 		}
 		b.x = left ? shows - b.r : 1f - shows + b.r;
 		if (b.stone()) {		// they tumble, and go by a little faster
-			b.r = k == SHARD ? MathUtils.random(1.05f, 1.3f) : MathUtils.random(0.95f, 1.2f);
+			b.r = (k == SHARD ? 0.95f : 0.8f) + 0.7f*size;
 			if (k == SHARD)			// long and thin: closer to the middle, whichever way it points
 				shows += 0.15f;
 			b.x = left ? shows - 0.8f*b.r : 1f - shows + 0.8f*b.r;
 			b.behind = MathUtils.randomBoolean(0.3f);
 			b.flip = left == b.behind;		// so that the lit side is the one that shows
 			b.turn = 0f;
-			b.tilt = MathUtils.random(-35f, 35f);
-			b.spin = MathUtils.random(0.002f, 0.004f)*(b.tilt > 0f ? -1f : 1f);
-			b.speed = MathUtils.random(1.35f, 1.65f);
+			b.tilt = MathUtils.random(-50f, 50f);
+			b.spin = MathUtils.random(0.001f, 0.007f)*(b.tilt > 0f ? -1f : 1f);
+			b.speed = MathUtils.lerp(1.9f, 1.2f, size)*MathUtils.random(0.95f, 1.1f);
 		}
 		if (k == STATION) {
-			b.r = MathUtils.random(1.0f, 1.25f);
-			b.x = MathUtils.random(0.3f, 0.7f);
+			b.r = 0.85f + 0.75f*size;
+			b.x = 0.1f + 0.8f*place;
 			b.spin *= 0.35f;
 			b.pale = MathUtils.random(1.05f, 1.35f);
 		} else if (k == PULSAR) {		// the star is small, its beams reach far beyond the screen
-			b.r = MathUtils.random(1.5f, 1.8f);
-			b.x = MathUtils.random(0.3f, 0.7f);
-			b.tilt = MathUtils.random(-50f, 50f);
+			b.r = 1.3f + size;
+			b.x = 0.12f + 0.76f*place;
+			b.tilt = MathUtils.random(-65f, 65f);
 		} else if (k == SUN) {
-			b.r = MathUtils.random(0.85f, 1.1f)*1.4f;
+			b.r = (0.62f + 0.9f*size)*1.4f;
+			shows = 0.3f + 0.55f*place;		// never the whole screen: it is the brightest
 			b.x = left ? shows - b.r/1.4f : 1f - shows + b.r/1.4f;
 			b.tilt = MathUtils.random(-60f, 60f);
 			b.spin = 0.0012f;
 		} else if (k == ECLIPSE) {
-			b.r = MathUtils.random(0.56f, 0.68f)*2.1f;
-			b.x = left ? MathUtils.random(0.12f, 0.35f) : MathUtils.random(0.65f, 0.88f);
+			b.r = (0.54f + 0.36f*size)*2.1f;
+			b.x = left ? 0.4f*place : 1f - 0.4f*place;
 			b.tilt = MathUtils.random(-180f, 180f);
 		}
 		if (k == HOLE) {
-			b.r = MathUtils.random(1.68f, 2.08f);		// its shadow alone covers most of the screen's width
-			b.x = left ? MathUtils.random(0.15f, 0.4f) : MathUtils.random(0.6f, 0.85f);
-			b.tilt = MathUtils.random(-32f, 32f);
+			b.r = 1.55f + 0.75f*size;		// its shadow alone covers most of the screen's width
+			b.x = left ? 0.5f*place : 1f - 0.5f*place;
+			b.tilt = MathUtils.random(-45f, 45f);
 		}
-		// lit from the middle of the screen, so that the bright edge is the one that shows; mostly from behind, now and then from the side
-		float z = b.ring == 0f && MathUtils.randomBoolean(0.7f) ? MathUtils.random(-0.62f, -0.35f) : MathUtils.random(-0.08f, 0.08f), y = MathUtils.random(0.3f, 0.5f);
-		float n = 1f/(float) Math.sqrt(0.64f + y*y + z*z);
-		b.lx = (left ? 0.8f : -0.8f)*n;
+		// lit from the middle of the screen, so that the bright edge is the one that shows; mostly from behind, now and then from the side.
+		// The light stands high, level or low; where the sides are out of sight it has to come from above or below
+		float z = b.ring == 0f && MathUtils.randomBoolean(0.7f) ? MathUtils.random(-0.62f, -0.3f) : MathUtils.random(-0.08f, 0.2f);
+		float y = MathUtils.random(0.1f, 0.8f)*(MathUtils.randomBoolean(0.65f) ? 1f : -1f), x = 0.8f;
+		if (shows > 0.9f) {
+			x = 0.35f;
+			y = Math.copySign(0.8f, y);
+		}
+		float n = 1f/(float) Math.sqrt(x*x + y*y + z*z);
+		b.lx = (left ? x : -x)*n;
 		b.ly = y*n;
 		b.lz = z*n;
 		b.expo = k == PULSAR ? 0.6f : k == SUN ? 0.36f : k == ECLIPSE ? 0.32f : k == HOLE ? 0.5f : z < -0.2f ? 0.42f : 0.27f;
+		b.expo *= MathUtils.random(0.75f, 1.08f);
 		b.y = 1f + b.reach();
 	}
 
