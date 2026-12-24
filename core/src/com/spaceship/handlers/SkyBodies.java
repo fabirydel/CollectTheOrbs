@@ -63,6 +63,22 @@ public class SkyBodies {
 			{ 0.70f, 0.82f, 1f }, { 1f, 0.56f, 0.12f }, { 1f, 0.18f, 0.48f }, { 1f, 0.24f, 0.08f }, { 0.15f, 1f, 0.70f },
 			{ 0.55f, 0.28f, 1f }, { 0.20f, 0.62f, 1f }, { 0.72f, 0.36f, 1f }, { 0.22f, 0.42f, 1f }, { 0.25f, 0.95f, 0.55f } };
 
+	/** the bodies each galaxy is known for, and those that seldom stray into it */
+	private static final int[][] HOME = {
+			{ ROCK, MARIA, BOULDER, SHARD }, { DUST, CANYONS, GIANT }, { EYES, CANYONS, DUST }, { LAVA, ROCK, SUN }, { STORM, GIANT, CRACKED },
+			{ EYES, CRACKED, PULSAR }, { ICE, CRACKED, STORM }, { LAVA, PULSAR, BOULDER, SHARD }, { STORM, ICE, MARIA }, { GIANT, EYES, DUST, SUN } };
+	private static final int[][] STRANGE = {
+			{}, { ICE, CRACKED, STORM }, { ICE, STORM }, { ICE, CRACKED, STORM }, { LAVA, SUN },
+			{ LAVA, DUST }, { LAVA, DUST, CANYONS, SUN }, { ICE, STORM }, { LAVA, DUST, SUN }, { ICE, LAVA } };
+
+	/** per world, how likely: clear, some clouds, overcast, haze, storm. Those without air have no weather */
+	private static final int CLEAR = 0, SOME = 1, OVERCAST = 2, MURK = 3, TEMPEST = 4;
+	private static final int[][] WEATHER = {
+			{ 1, 0, 0, 0, 0 }, { 3, 1, 0, 3, 3 }, { 3, 3, 1, 2, 1 }, { 2, 3, 1, 1, 3 }, { 4, 0, 0, 3, 3 },
+			{ 3, 2, 1, 2, 3 }, { 5, 1, 0, 1, 0 }, { 3, 3, 1, 2, 1 }, { 1, 0, 0, 0, 0 }, { 3, 0, 0, 2, 4 } };
+	/** water, dust and ash */
+	private static final float[] CLOUDS = { 0.52f, 0.53f, 0.54f, 0.44f, 0.31f, 0.21f, 0.15f, 0.135f, 0.125f };
+
 	private static final String VERT = "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\n"
 			+ "uniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_uv;\n"
 			+ "void main(){ v_color = a_color; v_color.a = v_color.a*(255.0/254.0); v_uv = a_texCoord0; gl_Position = u_projTrans*a_position; }";
@@ -82,7 +98,8 @@ public class SkyBodies {
 			+ "uniform vec4 u_shape;\n"		// half size of the drawn square in planet radii, turn (0..1), cos and sin of the axis' tilt
 			+ "uniform vec4 u_look;\n"		// width of a pixel in radii, roughness, softness of dusk, exposure
 			+ "uniform vec3 u_ring;\n"		// inner and outer radius (0 = no ring), how flat it looks
-			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_air;\nuniform vec3 u_night;\nuniform vec3 u_dusk;\nuniform vec3 u_dust;\nuniform float u_time;\nuniform float u_fine;\nuniform float u_storm;\nuniform float u_band;\nuniform vec3 u_melt;\n" + FLOW
+			+ "uniform vec3 u_light;\nuniform vec3 u_lo;\nuniform vec3 u_hi;\nuniform vec3 u_air;\nuniform vec3 u_night;\nuniform vec3 u_dusk;\nuniform vec3 u_dust;\nuniform float u_time;\nuniform float u_fine;\nuniform float u_storm;\nuniform float u_band;\nuniform vec3 u_melt;\n"
+			+ "uniform sampler2D u_clouds;\nuniform vec4 u_weather;\nuniform vec3 u_cloud;\n" + FLOW		// weather: how much cloud, which part of the cloud map, how hazy, around where lightning strikes
 			+ "float band(float r){ float k = (r - u_ring.x)/(u_ring.y - u_ring.x); return k <= 0.0 || k >= 1.0 ? 0.0 : texture2D(u_rings, vec2(k, u_band)).r; }\n"
 			+ "float grain(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453) - 0.5; }\n"
 			+ "void main(){\n"
@@ -124,6 +141,21 @@ public class SkyBodies {
 			+ " float hot = 0.0;\n if(u_melt.r + u_melt.g + u_melt.b > 0.0){ hot = smoothstep(0.34, 0.88, t); t = min(t, 0.38)*2.2; }\n"
 			+ " vec3 dusk = mix(vec3(1.0), u_dusk, (1.0 - smoothstep(0.0, 0.35, flat0))*min(1.0, dot(u_air, vec3(3.0))));\n"
 			+ " vec3 col = mix(u_lo, u_hi, t*t*(1.6 - 0.6*t))*shade*dusk;\n"
+			// clouds drift over the ground and throw their shadows on it
+			+ " float cloud = 0.0, wisp = t;\n"
+			+ " if(u_weather.x > 0.0){\n"
+			+ "  vec2 cu = vec2(uv.x + u_weather.y + u_clock*0.0012, uv.y);\n"
+			+ "  vec2 to = vec2(dot(l, east)/c*0.5, -dot(l, north))*0.006;\n"
+			+ "  float lo = 0.52 - 0.62*u_weather.x;\n"
+			// large weather fronts, and the same map much smaller for their ragged edges and folds
+			+ "  float k = texture2D(u_clouds, cu).r*0.55, fold = texture2D(u_clouds, cu*vec2(4.0, 3.0) + vec2(0.13, 0.41)).r;\n"
+			+ "  float tuft = texture2D(u_clouds, cu*vec2(11.0, 8.0) + vec2(0.57, 0.23)).r;\n"
+			+ "  k += fold*0.32 + tuft*0.13;\n  wisp = k;\n"
+			+ "  cloud = smoothstep(lo, lo + 0.34, k)*min(1.0, 0.6 + u_weather.x);\n"
+			+ "  float over = smoothstep(lo, lo + 0.34, texture2D(u_clouds, cu + to).r*0.55 + fold*0.45);\n"
+			+ "  col = mix(col*(1.0 - 0.6*over), u_cloud*day*max(flat0 + 0.08, 0.0)*(0.62 + 0.75*fold + 0.35*tuft - 0.25*over + 0.25*k)*dusk, cloud*0.94);\n }\n"
+			// haze swallows the ground, most of all towards the edge
+			+ " col = mix(col, (u_cloud*0.55 + u_air)*day*max(flat0*0.8 + 0.12, 0.0)*dusk, u_weather.z*(1.0 - 0.45*z));\n"
 			+ " float rim = smoothstep(-0.30, 0.55, flat0);\n"
 			// the edge shimmers: waves of light run along it, and it sparkles where the light just comes past
 			+ " float glow = 1.0, bead = 0.0;\n"
@@ -137,10 +169,10 @@ public class SkyBodies {
 			// a thunderstorm on the night side, now and then
 			+ " if(u_storm > 0.0){\n"
 			+ "  float k = floor(u_clock*0.9), h = hash(vec2(k, 3.0)), s = fract(u_clock*0.9);\n"
-			+ "  vec2 at = vec2(hash(vec2(k, 5.0)) - 0.5, hash(vec2(k, 8.0)) - 0.5)*vec2(0.7, 1.3) + vec2(sign(u_light.x)*0.45, 0.0);\n"
-			+ "  float bolt = step(0.4, h)*exp(-s*5.0)*(0.6 + 0.4*sin(s*70.0))*exp(-dot(p - at, p - at)*60.0);\n"
-			+ "  col += (u_air + 0.06)*bolt*(1.0 - 0.5*day)*(4.0 + 30.0*t)*u_storm;\n }\n"
-			+ " if(hot > 0.0) col += (u_melt + vec3(0.20, 0.16, 0.12)*hot*hot*hot)*hot*(0.4 + 1.5*swirl(uv.x*6.2831853, uv.y*24.0 + u_clock*0.22, 48.0))*z;\n"
+			+ "  vec2 at = vec2(hash(vec2(k, 5.0)) - 0.5, hash(vec2(k, 8.0)) - 0.5)*vec2(0.6, 1.3) + vec2(u_weather.w, 0.0);\n"
+			+ "  float bolt = step(0.4, h)*exp(-s*5.0)*(0.6 + 0.4*sin(s*70.0))*exp(-dot(p - at, p - at)*(16.0 + 50.0*(1.0 - wisp)));\n"
+			+ "  col += (u_air + 0.06)*bolt*(1.0 - 0.5*day)*(2.0 + 34.0*wisp + 90.0*wisp*wisp)*u_storm;\n }\n"
+			+ " hot *= 1.0 - 0.9*cloud;\n if(hot > 0.0) col += (u_melt + vec3(0.20, 0.16, 0.12)*hot*hot*hot)*hot*(0.4 + 1.5*swirl(uv.x*6.2831853, uv.y*24.0 + u_clock*0.22, 48.0))*z;\n"
 			+ " col = col*u_look.w + u_night;\n"
 			+ " float edge = clamp((1.0 - r)/u_look.x + 0.5, 0.0, 1.0);\n"
 			// a thin shell of air that glows past the edge
@@ -292,6 +324,8 @@ public class SkyBodies {
 		float pale, dark, warm;
 		int band;
 		boolean flip;
+		/** its weather: how much cloud, which clouds, how hazy, how much lightning, how thick its air is */
+		float cover, seed, haze, bolts, air;
 		/** where its light comes from: from behind (z below 0) leaves only a thin bright edge */
 		float lx, ly, lz;
 
@@ -382,7 +416,13 @@ public class SkyBodies {
 	private final ShaderProgram shader, glow, stone;
 	private final ShaderProgram[] lights = { compile(PULSAR_LIGHT), compile(SUN_LIGHT), compile(ECLIPSE_LIGHT) };
 	private final Body big = new Body();
-	private final IntArray deck = new IntArray();
+	private final IntArray forced = new IntArray();		// see debugShow
+	private final float[] odds = new float[KINDS];
+	/** what now and then goes along with the big one: a moon, a second asteroid. It keeps its own distance (depth, lift) */
+	private final Body mate = new Body();
+	private boolean front;
+	private float depth, lift;
+	private int before2 = -1, plain = MathUtils.random(3, 9), galaxy;
 	private float nextBig = MathUtils.random(2f, 5f);
 	private boolean left = MathUtils.randomBoolean();
 	private int last = -1;
@@ -468,10 +508,11 @@ public class SkyBodies {
 		long frame = Gdx.graphics.getFrameId();
 		if (frame != sky.lastFrame) {		// two screens can overlap for a moment
 			sky.lastFrame = frame;
+			sky.galaxy = galaxy >= 0 && galaxy < HAZE.length ? galaxy : 0;
 			sky.update(Math.min(Gdx.graphics.getDeltaTime(), 0.1f), scroll);
 		}
 		if (alpha > 0.01f && sky.big.on)
-			sky.render(sb, galaxy >= 0 && galaxy < HAZE.length ? galaxy : 0, alpha);
+			sky.render(sb, sky.galaxy, alpha);
 	}
 
 	/** a new run starts with an empty sky, and the first one comes soon */
@@ -497,27 +538,52 @@ public class SkyBodies {
 		}
 	}
 
-	private static void move(Body b, float dt, float pace, float awake) {
+	private void move(Body b, float dt, float pace, float awake) {
 		if (!b.on)
 			return;
 		b.y -= b.speed*pace*dt;
 		b.turn = (b.turn + b.spin*awake*dt + 1f) % 1f;
-		if (b.y < -b.reach())
+		if (mate.on) {
+			mate.turn = (mate.turn + mate.spin*awake*dt + 1f) % 1f;
+			follow();
+		}
+		if (b.y < -b.reach() && (!mate.on || mate.y < -mate.reach()))
 			b.on = false;
 	}
 
-	/** the next kind: a shuffled deck, never the same twice in a row, with one black hole somewhere in between */
+	/** the nearer of the two goes by a little faster */
+	private void follow() { mate.y = 0.5f + (big.y - 0.5f)*depth + lift; }
+
+	private static boolean in(int[] list, int k) {
+		for (int i : list)
+			if (i == k)
+				return true;
+		return false;
+	}
+
+	/** the next kind: mostly what the galaxy is known for, never one of the last two; a black hole, an eclipse and the station are rare */
 	private int next() {
-		if (deck.size == 0) {
-			for (int k = 0; k < KINDS; k++)
-				if (k != HOLE && (k < PULSAR || lights[k - PULSAR] != null))
-					deck.add(k);
-			deck.shuffle();
-			if (deck.peek() == last)
-				deck.swap(0, deck.size - 1);
-			deck.insert(MathUtils.random(1, deck.size - 1), HOLE);
+		int k = forced.size > 0 ? forced.pop() : -1;
+		if (k < 0) {
+			float sum = 0f;
+			for (int i = 0; i < KINDS; i++) {
+				boolean rare = i == HOLE || i == ECLIPSE || i == STATION;
+				float o = rare ? 0.14f*Math.max(0, plain - 4) : in(HOME[galaxy], i) ? 3f : in(STRANGE[galaxy], i) ? 0.15f : 0.7f;		// the longer there was none, the likelier
+				if (i == last || i == before2 || i >= PULSAR && lights[i - PULSAR] == null)
+					o = 0f;
+				sum += odds[i] = o;
+			}
+			float at = MathUtils.random(sum);
+			for (int i = 0; i < KINDS; i++)
+				if (odds[i] > 0f) {
+					k = i;
+					if ((at -= odds[i]) <= 0f)
+						break;
+				}
 		}
-		return last = deck.pop();
+		plain = k == HOLE || k == ECLIPSE || k == STATION ? 0 : plain + 1;
+		before2 = last;
+		return last = k;
 	}
 
 	private static final int SIZE = 0, PLACE = 1, GAP = 2;
@@ -536,6 +602,39 @@ public class SkyBodies {
 	/** seconds of empty sky: often short, now and then long */
 	private static float gap(float v) { return 1.5f + 32f*v*v; }
 
+	/** what differs from one to the next, whatever it is */
+	private static void fresh(Body b, int k) {
+		b.on = true;
+		b.kind = k;
+		b.ring = b.flat = b.cover = b.haze = b.bolts = 0f;
+		b.air = 1f;
+		b.turn = MathUtils.random();
+		b.spin = MathUtils.random(0.0008f, 0.005f)*(MathUtils.randomBoolean() ? 1f : -1f);
+		b.tilt = k == STORM ? MathUtils.random(-40f, 40f) : MathUtils.random(-180f, 180f);
+		b.pale = MathUtils.random(0.72f, 1.25f);
+		b.dark = MathUtils.random(0.4f, 1.8f);
+		b.warm = MathUtils.random(-0.16f, 0.16f);
+		b.flip = MathUtils.randomBoolean();
+	}
+
+	/** what: one of the kinds of weather, or -1 for any that this world can have */
+	private static void weather(Body b, int what) {
+		if (b.kind >= WEATHER.length)
+			return;
+		if (what < 0) {
+			int[] w = WEATHER[b.kind];
+			int at = MathUtils.random(w[0] + w[1] + w[2] + w[3] + w[4] - 1);
+			for (what = 0; at >= w[what]; what++)
+				at -= w[what];
+		}
+		boolean gas = b.kind == GIANT || b.kind == EYES;
+		b.seed = MathUtils.random();
+		b.cover = gas || what == CLEAR ? 0f : what == SOME ? MathUtils.random(0.3f, 0.5f) : what == MURK ? MathUtils.random(0f, 0.3f) : MathUtils.random(0.65f, 0.9f);
+		b.haze = what == MURK ? MathUtils.random(0.45f, 0.8f) : what == TEMPEST && b.kind == DUST ? 0.35f : 0f;
+		b.bolts = what == TEMPEST ? (gas ? 0.35f : 1f) : what == OVERCAST || b.kind == STORM && what == SOME ? 0.5f : 0f;
+		b.air = what == MURK ? 1.6f : MathUtils.random(0.6f, 1.25f);
+	}
+
 	/** always larger than the screen is wide; shows: how far it reaches in from its side of the screen */
 	private void spawnBig() {
 		int k = next();
@@ -547,17 +646,9 @@ public class SkyBodies {
 		left = side;
 		float size = vary(SIZE), place = vary(PLACE);
 		Body b = big;
-		b.on = true;
 		clock = 0f;
-		b.kind = k;
-		b.ring = b.flat = 0f;
-		b.turn = MathUtils.random();
-		b.spin = MathUtils.random(0.0008f, 0.005f)*(MathUtils.randomBoolean() ? 1f : -1f);
-		b.tilt = k == STORM ? MathUtils.random(-40f, 40f) : MathUtils.random(-180f, 180f);
-		b.pale = MathUtils.random(0.72f, 1.25f);
-		b.dark = MathUtils.random(0.4f, 1.8f);
-		b.warm = MathUtils.random(-0.16f, 0.16f);
-		b.flip = MathUtils.randomBoolean();
+		fresh(b, k);
+		weather(b, -1);
 		b.speed = MathUtils.lerp(1.6f, 1f, size)*MathUtils.random(1f, 1.2f);		// times the pace of the sky; the largest take their time
 		float shows = 0.3f + 0.8f*place;		// from a limb at the edge to one that fills the width
 		b.r = 0.6f + 1.4f*size*size;
@@ -627,13 +718,71 @@ public class SkyBodies {
 		b.expo = k == PULSAR ? 0.6f : k == SUN ? 0.36f : k == ECLIPSE ? 0.32f : k == HOLE ? 0.5f : z < -0.2f ? 0.42f : 0.27f;
 		b.expo *= MathUtils.random(0.75f, 1.08f);
 		b.y = 1f + b.reach();
+		mate.on = false;
+		if (MathUtils.randomBoolean(k == BOULDER || k == SHARD ? 0.5f : k == HOLE ? 0.4f : k < BOULDER ? 0.4f : 0f))
+			pair(-1, left ? shows : 1f - shows);
+	}
+
+	private static final int[] MOONS = { ROCK, MARIA, CRACKED, ICE, CANYONS, LAVA };
+
+	/** a moon in front of its planet or half behind it, a second asteroid, or a world before a black hole; edge: where the big one ends */
+	private void pair(int k, float edge) {
+		Body b = big, m = mate;
+		boolean stone = b.kind == BOULDER || b.kind == SHARD;
+		if (k < 0)
+			do
+				k = stone ? (b.kind == BOULDER ? SHARD : BOULDER) : MOONS[MathUtils.random(MOONS.length - 1)];
+			while (k == b.kind || in(STRANGE[galaxy], k));
+		fresh(m, k);
+		front = b.kind == HOLE || MathUtils.randomBoolean(0.65f);
+		depth = front ? MathUtils.random(1.06f, 1.3f) : MathUtils.random(0.8f, 0.95f);
+		lift = MathUtils.random(-0.22f, 0.22f);
+		m.expo = b.expo;
+		m.lx = b.lx;
+		m.ly = b.ly;
+		m.lz = b.lz;
+		if (stone) {
+			m.r = MathUtils.random(0.3f, 0.65f);
+			m.x = left ? MathUtils.random(0.7f, 1f) : MathUtils.random(0f, 0.3f);
+			m.behind = b.behind;		// the same sun
+			m.flip = b.flip;
+			m.turn = 0f;
+			m.tilt = b.tilt + MathUtils.random(-25f, 25f);
+			m.spin = MathUtils.random(0.003f, 0.012f)*(MathUtils.randomBoolean() ? 1f : -1f);
+			m.pale = b.pale;
+			m.warm = b.warm;
+		} else if (b.kind == HOLE) {
+			m.r = MathUtils.random(0.1f, 0.22f);
+			m.x = MathUtils.clamp(b.x + MathUtils.random(-0.45f, 0.45f), 0.12f, 0.88f);
+			float x = b.x - m.x, y = -lift, n = 1f/(float) Math.sqrt(x*x + y*y + 0.02f);		// the hole's glowing disc lights it
+			m.lx = x*n*0.85f;
+			m.ly = y*n*0.85f;
+			m.lz = -0.5f;
+			m.expo = 0.42f;
+		} else {
+			m.r = b.r*MathUtils.random(0.14f, 0.3f);
+			m.x = MathUtils.clamp(edge + MathUtils.random(-0.35f, front ? 0.35f : 0.1f)*(left ? 1f : -1f), 0.1f, 0.9f);
+		}
+		// both start out of sight
+		b.y = Math.max(b.y, 0.5f + (0.5f + m.reach() - lift)/depth);
+		follow();
 	}
 
 	private void render(SpriteBatch sb, int galaxy, float alpha) {
-		float w = Gdx.graphics.getWidth(), x = big.x*w, y = big.y*Gdx.graphics.getHeight(), r = big.r*w;
+		if (mate.on && !front)
+			render(sb, mate, galaxy, alpha);
+		render(sb, big, galaxy, alpha);
+		if (mate.on && front)
+			render(sb, mate, galaxy, alpha);
+	}
+
+	private void render(SpriteBatch sb, Body b, int galaxy, float alpha) {
+		if (b.y - b.reach() > 1f || b.y + b.reach() < 0f)
+			return;
+		float w = Gdx.graphics.getWidth(), x = b.x*w, y = b.y*Gdx.graphics.getHeight(), r = b.r*w;
 		int src = sb.getBlendSrcFunc(), dst = sb.getBlendDstFunc();
 		sb.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);		// the colours already carry their own cover
-		if (big.kind == HOLE) {
+		if (b.kind == HOLE) {
 			float[] deep = AIR[galaxy], hot = LIGHT[galaxy];
 			float d = even(deep), t = even(hot);
 			sb.setShader(glow);
@@ -643,15 +792,15 @@ public class SkyBodies {
 			glow.setUniformf("u_clock", clock);
 			glow.setUniformf("u_deep", deep[0]*d*0.8f, deep[1]*d*0.8f, deep[2]*d*0.8f);
 			glow.setUniformf("u_hot", 0.4f + 0.6f*hot[0]*t, 0.4f + 0.6f*hot[1]*t, 0.4f + 0.6f*hot[2]*t);
-			sb.setColor(big.expo, 1f, 1f, alpha);
-			sb.draw(hole, x - r, y - r/2f, r, r/2f, 2f*r, r, 1f, 1f, big.tilt, 0, 0, hole.getWidth(), hole.getHeight(), big.flip, false);
+			sb.setColor(b.expo, 1f, 1f, alpha);
+			sb.draw(hole, x - r, y - r/2f, r, r/2f, 2f*r, r, 1f, 1f, b.tilt, 0, 0, hole.getWidth(), hole.getHeight(), b.flip, false);
 			sb.setShader(null);
-		} else if (big.light())
-			light(sb, big, x, y, r, galaxy, alpha);
-		else if (big.stone())
-			hulk(sb, big, x, y, r, galaxy, alpha);
+		} else if (b.light())
+			light(sb, b, x, y, r, galaxy, alpha);
+		else if (b.stone())
+			hulk(sb, b, x, y, r, galaxy, alpha);
 		else
-			sphere(sb, big, x, y, r, galaxy, alpha);
+			sphere(sb, b, x, y, r, galaxy, alpha);
 		sb.setBlendFunction(src, dst);
 		sb.setColor(1f, 1f, 1f, 1f);
 	}
@@ -718,8 +867,12 @@ public class SkyBodies {
 		float much = galaxy == 0 ? 0.35f : 0.68f;		// the black galaxy leaves them most of their own colour
 		sb.setShader(shader);
 		rings.bind(1);
+		maps[STORM].bind(2);
 		Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
 		shader.setUniformi("u_rings", 1);
+		shader.setUniformi("u_clouds", 2);
+		shader.setUniformf("u_weather", b.cover, b.seed, b.haze, MathUtils.clamp((0.5f - b.x)/b.r, -0.6f, 0.6f));		// the last: lightning strikes where the screen shows it
+		tinted(shader, "u_cloud", CLOUDS, b.kind == DUST ? 3 : b.kind == LAVA ? 6 : 0, light, much, 1f, b.warm);
 		shader.setUniformf("u_shape", ext, b.turn, MathUtils.cosDeg(b.tilt), MathUtils.sinDeg(b.tilt));
 		shader.setUniformf("u_look", 2f/r, k[9], k[10], b.expo);
 		shader.setUniformf("u_fine", k[11]);
@@ -728,14 +881,14 @@ public class SkyBodies {
 		float sway = (b.ring > 0f ? 0.05f : 0.16f)*MathUtils.sin(clock*0.16f), c = (float) Math.cos(sway), n = (float) Math.sin(sway);
 		shader.setUniformf("u_light", b.lx*c - b.ly*n, b.lx*n + b.ly*c, b.lz);
 		shader.setUniformf("u_clock", clock);
-		shader.setUniformf("u_storm", b.kind == STORM ? 1f : 0f);
+		shader.setUniformf("u_storm", b.bolts);
 		shader.setUniformf("u_band", (b.band*4f + 2f)/(RINGS*4f));
 		float[] fire = galaxy == 0 ? AIR[3] : air;		// real lava where nothing lends it a colour
 		float melt = b.kind == LAVA ? 0.9f*even(fire) : 0f;
 		shader.setUniformf("u_melt", fire[0]*melt, fire[1]*melt, fire[2]*melt);
 		tinted(shader, "u_lo", k, 0, light, much, b.dark, b.warm);
 		tinted(shader, "u_hi", k, 3, light, much, b.pale, b.warm);
-		tinted(shader, "u_air", k, 6, air, 0.95f, 1f, 0f);
+		tinted(shader, "u_air", k, 6, air, 0.95f, b.air, 0f);
 		tinted(shader, "u_dust", RING_DUST, 0, light, galaxy == 0 ? much : 0.92f, 1f, b.warm);
 		shader.setUniformf("u_dusk", 0.35f + 0.65f*air[0], 0.35f + 0.65f*air[1], 0.35f + 0.65f*air[2]);
 		shader.setUniformf("u_night", hz[0]*hz[0]*0.22f, hz[1]*hz[1]*0.22f, hz[2]*hz[2]*0.22f);
@@ -745,14 +898,33 @@ public class SkyBodies {
 		sb.setShader(null);
 	}
 
-	/** dev driver: bring up a kind (a name of MAPS, STONES or LIGHTS, or "hole") right now, y screen heights up */
+	private static int kind(String what) {
+		int k = java.util.Arrays.asList(MAPS).indexOf(what), a = java.util.Arrays.asList(STONES).indexOf(what), l = java.util.Arrays.asList(LIGHTS).indexOf(what);
+		return k >= 0 ? k : a >= 0 ? BOULDER + a : l >= 0 ? PULSAR + l : HOLE;
+	}
+
+	/** dev driver: bring up a kind (a name of MAPS, STONES or LIGHTS, or "hole") right now, y screen heights up; "ice~2" with a kind of weather, "giant+rock" with a moon */
 	public static void debugShow(String what, float y) {
 		if (sky == null)
 			return;
-		int k = java.util.Arrays.asList(MAPS).indexOf(what);
-		int a = java.util.Arrays.asList(STONES).indexOf(what), l = java.util.Arrays.asList(LIGHTS).indexOf(what);
-		sky.deck.add(k >= 0 ? k : a >= 0 ? BOULDER + a : l >= 0 ? PULSAR + l : HOLE);
+		String[] two = what.split("\\+"), one = two[0].split("~");
+		sky.forced.add(kind(one[0]));
 		sky.spawnBig();
+		if (one.length > 1) {
+			weather(sky.big, Integer.parseInt(one[1]));
+			if (sky.big.bolts > 0f) {		// lightning shows on the night side
+				sky.big.lx = sky.left ? 0.7f : -0.7f;
+				sky.big.ly = 0.35f;
+				sky.big.lz = -0.62f;
+				sky.big.x = sky.left ? 0.1f : 0.9f;
+			}
+		}
+		if (two.length > 1)
+			sky.pair(kind(two[1]), sky.big.x + (sky.left ? sky.big.r : -sky.big.r));
+		else if (one.length > 1)
+			sky.mate.on = false;
 		sky.big.y = y;
+		if (sky.mate.on)
+			sky.follow();
 	}
 }
