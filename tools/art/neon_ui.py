@@ -405,6 +405,11 @@ def build_pads():
         # the two-line Switch Shield label sits higher so the energy bar under the pad never covers it
         center_text(t, m, t.width / 2, t.height * (0.34 if text.startswith(('switch', 'cambiar')) else 0.5), col, size=40)
         N.finish(t, 392, 284, 'hud/%s.png' % name)
+    # short screens: one line at the bottom of the pad, below the energy bar
+    for name, text in [('padsShieldLow', 'switch shield'), ('padsShieldLowEsp', 'cambiar escudo')]:
+        t = guide_pad(392, 284, NEUTRAL)
+        center_text(t, font.mask(text, 40), t.width / 2, t.height * 0.84, NEUTRAL, size=40)
+        N.finish(t, 392, 284, 'hud/%s.png' % name)
 
 
 def build_lightning():

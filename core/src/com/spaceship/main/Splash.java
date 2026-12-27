@@ -188,10 +188,12 @@ public class Splash implements Screen{
 		game.assetManager.load("res/hud/padsRight.png", Texture.class);
 		game.assetManager.load("res/hud/padsLeft.png", Texture.class);
 		game.assetManager.load("res/hud/padsShield.png", Texture.class);
+		game.assetManager.load("res/hud/padsShieldLow.png", Texture.class);
 		game.assetManager.load("res/hud/padsItem.png", Texture.class);
 		game.assetManager.load("res/hud/padsDer.png", Texture.class);
 		game.assetManager.load("res/hud/padsIzq.png", Texture.class);
 		game.assetManager.load("res/hud/padsShieldEsp.png", Texture.class);
+		game.assetManager.load("res/hud/padsShieldLowEsp.png", Texture.class);
 		game.assetManager.load("res/hud/padsItemEsp.png", Texture.class);
 		game.assetManager.load("res/hud/padVertical.png", Texture.class);
 		

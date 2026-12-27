@@ -30,11 +30,14 @@ not have. Snapshots get deleted from the server, so move to the 1.14.3 release a
 ## Before the App Store
 
 Needs the Apple account:
-- [ ] Add the Apple ID in Xcode > Settings > Accounts and create an Apple Development and an Apple Distribution certificate
-- [ ] Register the bundle id `com.fabirydel.collecttheorbs` with the Game Center capability
-- [ ] Create the app record in App Store Connect
-- [ ] Provisioning profiles: development and App Store
-- [ ] Game Center: leaderboard `high_score` and the achievements, from `store/ios/listing.md` and `store/ios/achievements/`
+- [x] Add the Apple ID in Xcode > Settings > Accounts and create an Apple Development certificate
+- [ ] Apple Distribution certificate
+- [x] Register the bundle id `com.fabirydel.collecttheorbs` with the Game Center capability
+- [x] Create the app record in App Store Connect: "Collect The Orbs: Neon Arcade", app id 6852847180
+- [x] Development provisioning profile
+- [ ] App Store provisioning profile
+- [x] Game Center: leaderboard `high_score` and the 26 achievements, from `store/ios/listing.md` and `store/ios/achievements/`, in English and Spanish (Mexico and Spain).
+  They still have to be added to the version that goes to review
 - [ ] Paste the listing and answers from `store/ios/listing.md`: App Privacy, age rating, category, price, support and privacy policy links
 
 In the project:
@@ -42,6 +45,9 @@ In the project:
 - [x] iPhone screenshots: `store/ios/screenshots/` (6.9", 1320 x 2868). `python3 tools/ios/screenshots.py` takes new ones to choose from
 - [x] Licence check of the galaxy art: its source was unknown, so all ten galaxies are drawn by `tools/art/galaxies.py`
 - [ ] Ads and the "Remove ads" purchase (left out for now, see `hasAds`): there are no current RoboVM bindings for AdMob
-- [ ] In the simulator: finish a run, tap the trophy (Game Center must open, or a message explain why not), turn the music on
+- [x] The trophy and leaderboard buttons open Game Center (iPhone SE)
+- [x] Sound on a real iPhone (iPhone SE). The game is silent when the iPhone's mute switch is on
+- [ ] Finish a run and check that the score and an achievement reach Game Center
 - [ ] On a real iPhone: vibration (short pulses, and the rumble that builds before each speed-up)
-- [ ] Test on a real iPhone, then TestFlight, then App Review
+- [x] First test on a real iPhone (iPhone SE, iOS 17.7.1)
+- [ ] TestFlight, then App Review

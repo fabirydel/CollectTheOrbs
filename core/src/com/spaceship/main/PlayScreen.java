@@ -337,11 +337,13 @@ public class PlayScreen implements Screen {
 		padVerticalLeft = new Sprite(game.assetManager.get("res/hud/padsLeft.png", Texture.class));
 		padVerticalRight = new Sprite(game.assetManager.get("res/hud/padsRight.png", Texture.class));
 		padHorizontalUp = new Sprite(game.assetManager.get("res/hud/padsItem.png", Texture.class));
-		padHorizontalDown = new Sprite(game.assetManager.get("res/hud/padsShield.png", Texture.class));
+		// on short screens (16:9) without a banner the ship and the energy bar cover the label, so there it goes below the bar
+		boolean lowShieldLabel = adHeight == 0 && Gdx.graphics.getHeight() < 1.9f*Gdx.graphics.getWidth();
+		padHorizontalDown = new Sprite(game.assetManager.get(lowShieldLabel ? "res/hud/padsShieldLow.png" : "res/hud/padsShield.png", Texture.class));
 		padVerticalLeftEsp = new Sprite(game.assetManager.get("res/hud/padsIzq.png", Texture.class));
 		padVerticalRightEsp = new Sprite(game.assetManager.get("res/hud/padsDer.png", Texture.class));
 		padHorizontalUpEsp = new Sprite(game.assetManager.get("res/hud/padsItemEsp.png", Texture.class));
-		padHorizontalDownEsp = new Sprite(game.assetManager.get("res/hud/padsShieldEsp.png", Texture.class));
+		padHorizontalDownEsp = new Sprite(game.assetManager.get(lowShieldLabel ? "res/hud/padsShieldLowEsp.png" : "res/hud/padsShieldEsp.png", Texture.class));
 
 		cover = new Sprite(game.assetManager.get("res/hud/padVertical.png", Texture.class));
 

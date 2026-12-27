@@ -3227,6 +3227,8 @@ public class MainMenuScreen implements Screen {
 			});
 			imgsSttngs.add(removeAdsLabel).colspan(2).left().padTop(iSoundOn.getHeight()/4);
 		}
+		// room for the tail of the last line's letters ("p"), which the end of the scroll area would cut off
+		imgsSttngs.padBottom(iSoundOn.getHeight()/4);
 		iMusicOn.addListener(new ClickListener(){
 			public void clicked(InputEvent event, float x, float y){
 				if(sound == ON)

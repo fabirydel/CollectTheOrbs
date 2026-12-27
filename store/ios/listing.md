@@ -5,7 +5,7 @@ Text to paste into App Store Connect. The number after each field is Apple's lim
 ## App information
 | Field | Value |
 |---|---|
-| Name (30) | Collect The Orbs |
+| Name (30) | Collect The Orbs: Neon Arcade |
 | Subtitle (30) | Neon arcade of quick reflexes |
 | Bundle ID | com.fabirydel.collecttheorbs |
 | SKU | collect-the-orbs-ios |
@@ -52,7 +52,7 @@ Ship art by MillionthVector (Alan Guyant), licensed CC BY 4.0, modified.
 Apple has two Spanish entries: add both and paste the same text. Mexico is also what most of Latin America sees.
 
 ### Name (30)
-Collect The Orbs
+Collect The Orbs: Neon Arcade
 
 ### Subtitle (30)
 Arcade de reflejos y neón
