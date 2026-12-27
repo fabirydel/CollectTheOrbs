@@ -126,11 +126,16 @@ main { overflow-x: clip; }
 .end > div { position: relative; width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 22px; }
 .end img { width: min(42%, 440px); }
 
-#privacy > * { max-width: 720px; }
-#privacy { font-size: 1rem; color: #c9cedb; }
-#privacy h2 { font-size: 1.7rem; color: var(--ink); text-shadow: none; animation: none; }
+#privacy { padding-block: 40px; font-size: 1rem; color: #c9cedb; }
+#privacy details { max-width: 720px; }
+#privacy summary { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; min-height: 48px; margin-inline: auto; padding: 0 20px; border: 1.5px solid #596073; border-radius: 12px; color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+#privacy summary::-webkit-details-marker { display: none; }
+#privacy summary::after { content: ""; width: 8px; height: 8px; border: solid; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; }
+#privacy [open] summary::after { rotate: 225deg; translate: 0 2px; }
+#privacy summary:hover { border-color: var(--ink); }
+#privacy summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+#privacy h2 { margin-top: 36px; font-size: 1.7rem; color: var(--ink); text-shadow: none; animation: none; }
 #privacy h3 { font-size: 1.12rem; margin-block: 1.8em .4em; color: var(--ink); }
-#privacy > p { padding: 0; }
 footer { border-top: 1px solid var(--line); padding-block: 40px; font-size: .95rem; color: var(--soft); }
 footer nav { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-bottom: 14px; color: var(--ink); }
 footer nav a { padding-block: 10px; }
@@ -285,6 +290,8 @@ footer > p { max-width: 1180px; }
   </section>
 
   <section id="privacy">
+    <details>
+<summary>Privacy policy</summary>
 <h2>Collect The Orbs: Privacy Policy</h2>
 <p>Last updated: December 22, 2026</p>
 <p>Collect The Orbs ("the game") is a mobile game by Fabian Rydel ("I", "me"). This policy explains what information the game and its third-party services handle.</p>
@@ -314,6 +321,7 @@ footer > p { max-width: 1180px; }
 
 <h3>Contact</h3>
 <p>Questions about this policy: <a href="mailto:fabirydel@gmail.com">fabirydel@gmail.com</a></p>
+    </details>
   </section>
 </main>
 <footer>
@@ -321,6 +329,6 @@ footer > p { max-width: 1180px; }
   <p>Ship art by <a href="https://millionthvector.blogspot.com">MillionthVector</a> (Alan Guyant), licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified.</p>
   <p>Collect The Orbs is made by Fabian Rydel. Google Play is a trademark of Google LLC.</p>
 </footer>
-<script type="module" src="page.js?v=3"></script>
+<script type="module" src="page.js?v=4"></script>
 </body>
 </html>

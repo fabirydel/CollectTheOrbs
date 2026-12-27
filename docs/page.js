@@ -2,6 +2,13 @@ import { load, comets } from './fx.js?v=3';
 import { demo } from './demo.js?v=3';
 import * as scenes from './scenes.js?v=3';
 
+// The privacy policy is folded away at the end of the page. A link to #privacy, from here or from the app stores, opens it.
+const policy = document.querySelector('#privacy details');
+const showPolicy = () => { if (location.hash === '#privacy') { policy.open = true; policy.parentElement.scrollIntoView(); } };
+document.querySelectorAll('a[href="#privacy"]').forEach(a => a.addEventListener('click', () => { policy.open = true; }));
+addEventListener('hashchange', showPolicy);
+showPolicy();
+
 // Trailers load from YouTube only when someone presses play. Without JavaScript the links open YouTube.
 for (const a of document.querySelectorAll('.vid')) {
   a.addEventListener('click', e => {
