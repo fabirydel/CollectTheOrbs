@@ -157,6 +157,8 @@ public class PlayScreen implements Screen {
 
 	public int velocityBg;
 	public int velocityBall;
+	/** Below 1 on screens shorter than 20:9 (1600 design units tall): orbs fall slower there, so they take as long to reach the ship as on a tall phone. */
+	private final float speedScale = Math.min(1f, Gdx.graphics.getHeight()/Math.min(Gdx.graphics.getWidth()/720f, Gdx.graphics.getHeight()/1280f)/1600f);
 	private final com.spaceship.handlers.SpeedDirector director = new com.spaceship.handlers.SpeedDirector();
 	private final com.spaceship.handlers.SpeedUpFx speedFx = new com.spaceship.handlers.SpeedUpFx();
 	private boolean chargeSoundStarted;
@@ -578,8 +580,8 @@ public class PlayScreen implements Screen {
 			speedFx.reset();
 			chargeSoundStarted = false;
 			com.spaceship.handlers.SkyBodies.clear();
-			velocityBg = 350;
-			velocityBall = 350;
+			velocityBg = Math.round(350*speedScale);
+			velocityBall = Math.round(350*speedScale);
 
 			// set ball spawn frequency
 			timeBetweenBalls = 350000000;
@@ -2735,8 +2737,8 @@ public class PlayScreen implements Screen {
 		}
 		ship.setLifes(barWidth);
 		director.reset();
-		velocityBall = 350;
-		velocityBg = 350;
+		velocityBall = Math.round(350*speedScale);
+		velocityBg = Math.round(350*speedScale);
 		firstBall = true;
 		firstBallHelper = true;
 		lastBallTime = clock();
@@ -2748,7 +2750,7 @@ public class PlayScreen implements Screen {
 		if(debugKeepAlive && ship.getLifes() < barWidth)
 			ship.setLifes(barWidth);
 		director.update(dt);
-		velocityBall = Math.round(director.speed());
+		velocityBall = Math.round(director.speed()*speedScale);
 		velocityBg = slow ? Math.round(velocityBall*0.6f) : velocityBall;
 
 		float ct = director.getChargeTime();
@@ -2854,7 +2856,7 @@ public class PlayScreen implements Screen {
 
 	/** 0 at the starting orb speed, 1 at the top speed: how fast the run feels (drives the ship's engine trail). */
 	public float getSpeedFactor(){
-		return MathUtils.clamp((velocityBg - 350f)/900f, 0f, 1f);
+		return MathUtils.clamp((velocityBg/speedScale - 350f)/900f, 0f, 1f);
 	}
 
 	public void loadBgs(int t){
